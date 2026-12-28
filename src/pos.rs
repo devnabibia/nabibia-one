@@ -14,6 +14,8 @@ use sqlx::FromRow;
 
 #[derive(Deserialize)]
 pub struct Checkout {
+    /// The confirmed M-Pesa prompt that paid for this sale.
+    mpesa_id: Option<String>,
     customer_id: Option<i64>,
     branch_id: Option<i64>,
     payment_method: String,
@@ -72,6 +74,7 @@ async fn load(db: &Db, id: i64) -> Result<Receipt> {
 pub async fn checkout(
     State(db): State<Db>,
     Extension(user): Extension<AuthUser>,
+    Extension(business): Extension<crate::Business>,
     idem: crate::idempotency::Key, Json(req): Json<Checkout>,
 ) -> Result<Json<Receipt>> {
     if req.lines.is_empty() {
@@ -173,6 +176,18 @@ pub async fn checkout(
 
     // Revenue and inventory cost are recorded atomically with the completed sale.
     let total = subtotal - req.discount_cents;
+    // With M-Pesa set up, a cashier's mobile sale needs a confirmed payment, used up in this same transaction.
+    if req.payment_method == "mobile" && crate::mpesa::is_enabled(&business.0) {
+        if let Some(id) = &req.mpesa_id {
+            let used = sqlx::query("UPDATE mpesa_payments SET sale_id=$2 WHERE checkout_request_id=$1 AND status='paid' AND sale_id IS NULL AND amount_cents=$3")
+                .bind(id).bind(sale_id).bind(total).execute(&mut *tx).await?;
+            if used.rows_affected() == 0 {
+                return Err(AppError::BadRequest("that M-Pesa payment does not match this sale".into()));
+            }
+        } else if matches!(user.role, crate::auth::Role::Cashier) {
+            return Err(AppError::BadRequest("send an M-Pesa prompt, or ask a manager to record this payment".into()));
+        }
+    }
     let payment_account = match req.payment_method.as_str() {
         "cash" => "1000",
         "credit" => "1100",

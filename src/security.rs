@@ -19,7 +19,15 @@ use std::{
     sync::OnceLock,
 };
 
-pub const INDEX_HTML: &str = include_str!("../web/index.html");
+pub const INDEX_HTML: &str = concat!(
+    include_str!("../web/head.html"),
+    include_str!("../web/styles.css"),
+    include_str!("../web/body.html"),
+    include_str!("../web/core.js"),
+    include_str!("../web/pos.js"),
+    include_str!("../web/manage.js"),
+    include_str!("../web/end.html"),
+);
 
 fn env_is(name: &str, v: &str) -> bool {
     std::env::var(name)

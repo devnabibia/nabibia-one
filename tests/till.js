@@ -12,13 +12,13 @@ async function session(user,pw){
   const toasts=()=>[...d.querySelectorAll('.toast')].map(t=>t.textContent);
   const stat=l=>[...d.querySelectorAll('.stat')].find(s=>s.textContent.startsWith(l))?.querySelector('b').textContent;
   ok([...d.querySelectorAll('#nav button')].map(b=>b.textContent).join()==='POS,Transactions,Shifts,Stock,Account','cashier tabs: POS, Transactions, Shifts, Stock, Account');
-  ok($('#tillbar').textContent.includes('No till open'),'POS banner warns that no till is open');
+  ok($('#tillbar').textContent.includes('No open till'),'POS banner warns that no till is open');
   d.querySelector('[data-t=till]').click();await sleep(500);
   $('#t1').value='100';$('#tof').requestSubmit();await sleep(700);
   ok(stat('Expected in drawer')==='100.00'&&toasts().includes('Till opened'),'till opened with float 100.00 -> expected 100.00');
   d.querySelector('[data-t=pos]').click();await sleep(600);
   ok($('#tillbar').textContent.includes('Till open since'),'POS banner now says till is open');
-  d.querySelector('.tile').click();d.querySelector('#chg').click();await sleep(800);
+  d.querySelector('.tile').click();d.querySelector('#cash-received').value='10';d.querySelector('#chg').click();await sleep(800);
   d.querySelector('[data-t=till]').click();await sleep(600);
   ok(stat('Expected in drawer')==='101.50'&&stat('Cash sales')==='1.50'&&stat('Sales on this till')==='1','after a 1.50 cash sale: expected 101.50');
   $('#m2').value='0';$('#m3').value='x';$('#tmf').requestSubmit();await sleep(500);
@@ -30,7 +30,7 @@ async function session(user,pw){
   ok(!!$('#tof'),'after closing, the Open-till form is back');
   ok(d.body.textContent.includes('Short by 0.50')&&[...d.querySelectorAll('table')].pop().textContent.includes('96.50'),'history lists expected 96.50 and the variance');
   d.querySelector('[data-t=pos]').click();await sleep(500);
-  ok($('#tillbar').textContent.includes('No till open'),'POS banner back to "No till open"');
+  ok($('#tillbar').textContent.includes('No open till'),'POS banner back to "No till open"');
   console.log('   cashier JS errors:',errs.length?errs:'none');S.close();
   // manager
   const M=await session('mgr1','managerpass1');

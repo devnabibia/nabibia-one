@@ -28,7 +28,7 @@ const {JSDOM}=require('jsdom');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   d.querySelector('[data-t=pos]').click();await sleep(600);
   ok($('#cust').options.length===2,'POS has customer picker (Walk-in + 1)');
   $('#cust').value=$('#cust').options[1].value;
-  d.querySelector('.tile').click();d.querySelector('#chg').click();await sleep(800);
+  d.querySelector('.tile').click();d.querySelector('#cash-received').value='10';d.querySelector('#chg').click();await sleep(800);
   ok($('#rcpt').textContent.includes('<b>Amina</b>'),'receipt names the customer');
   d.querySelector('[data-t=contacts]').click();await sleep(600);
   sec('customers').querySelector('[data-h]').click();await sleep(600);

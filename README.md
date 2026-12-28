@@ -14,7 +14,7 @@ Nabibia One is a shop-management system built with Rust, Axum, SQLx and PostgreS
 
 Configure `APP_DATABASE_URL` for the restricted runtime role, `DATABASE_URL` (or `MIGRATE_DATABASE_URL`) for the schema-owner migration command, and `BIND` for the listen address. `DB_MAX_CONNECTIONS` (default 10) sets the database pool size. For local development, the app falls back to `DATABASE_URL` if `APP_DATABASE_URL` is not set. Migrations are explicit: run `erp migrate` as the schema owner before starting a release; the server does not migrate on startup. Use the stable Rust toolchain; CI verifies formatting, compilation, tests, PostgreSQL migrations and the production image.
 
-Open http://localhost:3000 for the web UI (embedded in the binary from `web/index.html`, no separate frontend build step). The interface includes Overview, POS, Transactions, Stock, Branches, Purchasing, Returns, Till, Shifts, Expenses, Invoices, Supplier Bills, Contacts, Reports, Users, Audit and Account. Tabs and actions depend on the signed-in role.
+Open http://localhost:3000 for the web UI (embedded in the binary from the files in `web/`, no separate frontend build step). The interface includes Overview, POS, Transactions, Stock, Branches, Purchasing, Returns, Till, Shifts, Expenses, Invoices, Supplier Bills, Contacts, Reports, Users, Audit and Account. Tabs and actions depend on the signed-in role.
 
 Cashiers can sell (including credit sales and discounts), pay cash out of their till, manage their own shifts and tills, and view all receipts. Managers can manage catalogue, purchasing, stock, branches, expenses, invoices, supplier bills and reports. Admins can manage users, password resets and audit history.
 

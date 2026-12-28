@@ -15,3 +15,5 @@ they print PASS/FAIL lines.
 - `nginx_test.sh`, `caddy_test.sh`, `timing.sh`, `roles_test.sh`: proxy, login-timing/session-cleanup and database-role checks.
 - Backup/restore tests are in the shell history of the verification, summarised in `GOING-LIVE.md`; the scripts themselves are
   in `scripts/`.
+
+To run all the jsdom UI tests with their setup: `DATABASE_URL=<superuser url, throwaway db> bash tests/ui.sh`.

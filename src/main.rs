@@ -11,6 +11,7 @@ mod inventory;
 mod invoices;
 mod limits;
 mod masters;
+mod mpesa;
 mod pos;
 mod password_reset;
 mod platform;
@@ -155,6 +156,9 @@ fn business_router(pool: db::Db, business: &str) -> Router {
         .route("/till/close", post(till::close))
         .route("/till/mine", get(till::mine))
         .route("/sales/:id", get(pos::get_one))
+        .route("/mpesa/config", get(mpesa::enabled))
+        .route("/mpesa/prompt", post(mpesa::prompt))
+        .route("/mpesa/status/:id", get(mpesa::status))
         .route_layer(guard(Role::Cashier));
 
     // Managers: catalogue, purchasing, stock control, reporting.
@@ -199,6 +203,8 @@ fn business_router(pool: db::Db, business: &str) -> Router {
         .route("/supplier-bills", post(supplier_bills::create).get(supplier_bills::list))
         .route("/supplier-bills/:id", get(supplier_bills::detail))
         .route("/supplier-bills/:id/payments", post(supplier_bills::add_payment))
+        .route("/mpesa/payments", get(mpesa::list))
+        .route("/mpesa/link/:id", post(mpesa::link))
         .route("/shifts", get(shifts::all))
         .route("/shifts/:id", get(shifts::detail))
         .route("/till/sessions", get(till::all))
@@ -221,6 +227,7 @@ fn business_router(pool: db::Db, business: &str) -> Router {
 
     let mut public = Router::new()
         .route("/login", post(auth::login))
+        .route("/mpesa/callback", post(mpesa::callback))
         .route("/password/forgot", post(password_reset::forgot))
         .route("/password/reset", post(password_reset::reset));
     // The recovery token belongs to the operator's own business. Other clients are reset from the owner console.

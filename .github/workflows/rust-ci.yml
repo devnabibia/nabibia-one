@@ -63,7 +63,7 @@ jobs:
           node-version: 22
       - name: Check embedded frontend JavaScript
         run: |
-          node -e 'const fs=require("fs"); const html=fs.readFileSync("web/index.html","utf8"); const match=html.match(/<script>([\s\S]*?)<\/script>/); if(!match) throw new Error("frontend script not found"); fs.writeFileSync("/tmp/erp-frontend.js", match[1]);'
+          cat web/core.js web/pos.js web/manage.js > /tmp/erp-frontend.js
           node --check /tmp/erp-frontend.js
       - name: Install stable Rust
         uses: dtolnay/rust-toolchain@stable
@@ -97,5 +97,10 @@ jobs:
       - name: Show server log if smoke test failed
         if: failure()
         run: cat /tmp/erp-ci.log || true
+      - name: UI tests
+        run: |
+          kill "$(cat /tmp/erp-ci.pid)" || true
+          npm install --no-save --no-package-lock jsdom@24
+          DATABASE_URL=postgres://erp:erp@localhost:5432/erp_ui bash tests/ui.sh
       - name: Build production Docker image
         run: docker build --pull -t nabibia-one:ci .
