@@ -25,6 +25,8 @@ CREATE TABLE IF NOT EXISTS platform.clients (
   code TEXT PRIMARY KEY CHECK (code ~ '^[a-z][a-z0-9_]{1,29}$'),
   name TEXT NOT NULL, schema_name TEXT NOT NULL UNIQUE,
   active BOOLEAN NOT NULL DEFAULT TRUE, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+ALTER TABLE platform.clients ADD COLUMN IF NOT EXISTS plan TEXT NOT NULL DEFAULT '';
+ALTER TABLE platform.clients ADD COLUMN IF NOT EXISTS paid_until DATE;
 INSERT INTO platform.clients (code, name, schema_name) VALUES ('main', 'Main business', 'erp') ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS platform.owners (id BIGSERIAL PRIMARY KEY, username TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS platform.owner_sessions (
@@ -101,15 +103,20 @@ pub async fn dispatch(State(p): State<Shared>, req: Request<Body>) -> Result<Res
         .map(|v| v.trim().to_lowercase())
         .filter(|v| !v.is_empty())
         .unwrap_or_else(|| MAIN.into());
-    let row: Option<(String, bool)> = sqlx::query_as("SELECT schema_name, active FROM clients WHERE code=$1")
+    // A client is suspended from the day after `paid_until` (Nairobi time). No date means no expiry.
+    let row: Option<(String, bool, bool)> = sqlx::query_as(
+        "SELECT schema_name, active, COALESCE(paid_until < (now() AT TIME ZONE 'Africa/Nairobi')::date, FALSE) FROM clients WHERE code=$1")
         .bind(&code)
         .fetch_optional(&p.control)
         .await?;
-    let Some((schema, active)) = row else {
+    let Some((schema, active, expired)) = row else {
         return Ok((StatusCode::NOT_FOUND, Json(json!({"error": "unknown business code"}))).into_response());
     };
     if !active {
         return Ok((StatusCode::FORBIDDEN, Json(json!({"error": "this business account is deactivated"}))).into_response());
+    }
+    if expired {
+        return Ok((StatusCode::FORBIDDEN, Json(json!({"error": "subscription expired: contact your provider to renew"}))).into_response());
     }
     let cached = p.routers.read().await.get(&code).cloned();
     let router = match cached {
@@ -137,8 +144,10 @@ pub fn routes() -> Router<Shared> {
         .route("/platform/api/login", post(login))
         .route("/platform/api/logout", post(logout))
         .route("/platform/api/password", post(change_password))
+        .route("/platform/api/audit", get(activity))
         .route("/platform/api/clients", get(list).post(create))
         .route("/platform/api/clients/:code/activate", post(activate))
+        .route("/platform/api/clients/:code/billing", post(billing))
         .route("/platform/api/clients/:code/deactivate", post(deactivate))
         .route("/platform/api/clients/:code/admin-password", post(reset_admin))
 }
@@ -222,22 +231,67 @@ async fn hashed(pw: &str, username: &str) -> Result<String> {
     hash
 }
 
-async fn change_password(State(p): State<Shared>, h: HeaderMap, Json(b): Json<NewPassword>) -> Result<Json<Value>> {
+#[derive(Deserialize)]
+struct ChangePassword {
+    current: String,
+    password: String,
+}
+
+async fn change_password(State(p): State<Shared>, h: HeaderMap, Json(b): Json<ChangePassword>) -> Result<Json<Value>> {
     let id = owner(&p, &h).await?;
+    // A stolen session alone must not be enough to take the account over.
+    let old: String = sqlx::query_scalar("SELECT password_hash FROM owners WHERE id=$1").bind(id).fetch_one(&p.control).await?;
+    let current = b.current.clone();
+    let _attempt = crate::limits::Attempt::start(format!("owner-password|{id}"), 1)?;
+    let slot = crate::limits::hash_permit().await?;
+    let (ok, _slot) = crate::limits::hashing(slot, move || auth::verify(&old, &current)).await?;
+    drop(_slot);
+    if !ok {
+        return Err(AppError::BadRequest("current password is wrong".into()));
+    }
     let hash = hashed(&b.password, "owner").await?;
     sqlx::query("UPDATE owners SET password_hash=$1 WHERE id=$2").bind(hash).bind(id).execute(&p.control).await?;
     sqlx::query("DELETE FROM owner_sessions WHERE owner_id=$1").bind(id).execute(&p.control).await?;
+    note(&p, "owner.password", "").await?;
     Ok(Json(json!({"ok": true})))
 }
 
 async fn list(State(p): State<Shared>, h: HeaderMap) -> Result<Json<Value>> {
     owner(&p, &h).await?;
-    let rows: Vec<(String, String, bool, String)> = sqlx::query_as(
-        "SELECT code, name, active, to_char(created_at, 'YYYY-MM-DD') FROM clients ORDER BY created_at, code",
+    let rows: Vec<(String, String, bool, String, String, String, Option<String>, bool)> = sqlx::query_as(
+        "SELECT code, name, active, to_char(created_at, 'YYYY-MM-DD'), schema_name, plan, to_char(paid_until, 'YYYY-MM-DD'), \
+         COALESCE(paid_until < (now() AT TIME ZONE 'Africa/Nairobi')::date, FALSE) FROM clients ORDER BY created_at, code",
     )
     .fetch_all(&p.control)
     .await?;
-    Ok(Json(rows.into_iter().map(|(code, name, active, created)| json!({"code": code, "name": name, "active": active, "created": created})).collect()))
+    let mut out = Vec::new();
+    for (code, name, active, created, schema, plan, paid_until, expired) in rows {
+        // Counts and a date only: the owner does not see a client's sales or customers.
+        let usage: Option<(i64, i64, Option<String>)> = sqlx::query_as(&format!(
+            "SELECT (SELECT COUNT(*) FROM {schema}.users), (SELECT COUNT(*) FROM {schema}.sales WHERE created_at::timestamptz > now() - interval '30 days'), \
+             (SELECT left(MAX(created_at)::text, 10) FROM {schema}.sales)"
+        ))
+        .fetch_one(&p.control)
+        .await
+        .map_err(|e| eprintln!("usage for {code}: {e}"))
+        .ok();
+        let (users, sales_30d, last_sale) = match usage {
+            Some((u, s, l)) => (Some(u), Some(s), l),
+            None => (None, None, None),
+        };
+        out.push(json!({"code": code, "name": name, "active": active, "created": created, "users": users, "sales_30d": sales_30d, "last_sale": last_sale, "plan": plan, "paid_until": paid_until, "expired": expired}));
+    }
+    Ok(Json(Value::Array(out)))
+}
+
+async fn activity(State(p): State<Shared>, h: HeaderMap) -> Result<Json<Value>> {
+    owner(&p, &h).await?;
+    let rows: Vec<(String, String, Option<String>)> = sqlx::query_as(
+        "SELECT to_char(at AT TIME ZONE 'Africa/Nairobi', 'YYYY-MM-DD HH24:MI'), action, client_code FROM audit ORDER BY id DESC LIMIT 50",
+    )
+    .fetch_all(&p.control)
+    .await?;
+    Ok(Json(rows.into_iter().map(|(at, action, code)| json!({"at": at, "action": action, "code": code})).collect()))
 }
 
 async fn note(p: &Platform, action: &str, code: &str) -> Result<()> {
@@ -317,6 +371,33 @@ async fn set_active(p: &Platform, code: &str, on: bool) -> Result<Json<Value>> {
     }
     note(p, if on { "client.activate" } else { "client.deactivate" }, code).await?;
     Ok(Json(json!({"code": code, "active": on})))
+}
+
+#[derive(Deserialize)]
+struct Billing {
+    plan: String,
+    paid_until: Option<String>,
+}
+
+async fn billing(State(p): State<Shared>, h: HeaderMap, Path(code): Path<String>, Json(b): Json<Billing>) -> Result<Json<Value>> {
+    owner(&p, &h).await?;
+    // The owner's own business can never be locked out.
+    if code == MAIN {
+        return Err(AppError::BadRequest("the main business has no expiry".into()));
+    }
+    let plan = b.plan.trim();
+    let date = b.paid_until.filter(|d| !d.is_empty());
+    let valid = date.as_ref().is_none_or(|d| d.len() == 10 && d.starts_with("20"));
+    if plan.len() > 60 || !valid {
+        return Err(AppError::BadRequest("check the plan and date".into()));
+    }
+    let done = sqlx::query("UPDATE clients SET plan=$2, paid_until=$3::date WHERE code=$1")
+        .bind(&code).bind(plan).bind(&date).execute(&p.control).await?;
+    if done.rows_affected() == 0 {
+        return Err(AppError::BadRequest("unknown client".into()));
+    }
+    note(&p, &format!("client.billing until {}", date.as_deref().unwrap_or("no expiry")), &code).await?;
+    Ok(Json(json!({"ok": true})))
 }
 
 async fn activate(State(p): State<Shared>, h: HeaderMap, Path(code): Path<String>) -> Result<Json<Value>> {
