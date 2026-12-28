@@ -19,6 +19,12 @@ use tower::ServiceExt;
 /// The business that existed before there were clients. It stays in the "erp" schema.
 pub const MAIN: &str = "main";
 
+/// The only email that can sign in as platform owner. PLATFORM_OWNER_EMAIL overrides it.
+pub fn owner_email() -> String {
+    std::env::var("PLATFORM_OWNER_EMAIL").ok().filter(|v| !v.trim().is_empty())
+        .unwrap_or_else(|| "nangendodennis@gmail.com".into()).trim().to_lowercase()
+}
+
 const SETUP: &str = "
 CREATE SCHEMA IF NOT EXISTS platform;
 CREATE TABLE IF NOT EXISTS platform.clients (
@@ -148,6 +154,7 @@ pub fn routes() -> Router<Shared> {
         .route("/platform/api/clients", get(list).post(create))
         .route("/platform/api/clients/:code/activate", post(activate))
         .route("/platform/api/clients/:code/billing", post(billing))
+        .route("/platform/api/clients/:code/invite", post(invite))
         .route("/platform/api/clients/:code/deactivate", post(deactivate))
         .route("/platform/api/clients/:code/admin-password", post(reset_admin))
 }
@@ -165,7 +172,8 @@ async fn login(
     Json(l): Json<Login>,
 ) -> Result<Json<Value>> {
     let db = &p.control;
-    let name = l.username.trim();
+    let name = l.username.trim().to_lowercase();
+    let name = name.as_str();
     if name.len() > 100 || l.password.len() > 512 {
         return Err(AppError::Unauthorized);
     }
@@ -175,8 +183,8 @@ async fn login(
     }
     let _attempt = crate::limits::Attempt::start(format!("owner|{ip}"), 2)?;
     let slot = crate::limits::hash_permit().await?;
-    let row: Option<(i64, String)> = sqlx::query_as("SELECT id, password_hash FROM owners WHERE username=$1")
-        .bind(name)
+    let row: Option<(i64, String)> = sqlx::query_as("SELECT id, password_hash FROM owners WHERE $1 ORDER BY id LIMIT 1")
+        .bind(name == owner_email())
         .fetch_optional(db)
         .await?;
     let (id, hash) = row.map_or((None, String::new()), |(i, h)| (Some(i), h));
@@ -303,7 +311,7 @@ async fn note(p: &Platform, action: &str, code: &str) -> Result<()> {
 struct NewClient {
     code: String,
     name: String,
-    admin_password: String,
+    email: String,
 }
 
 async fn create(State(p): State<Shared>, h: HeaderMap, Json(b): Json<NewClient>) -> Result<Json<Value>> {
@@ -315,10 +323,11 @@ async fn create(State(p): State<Shared>, h: HeaderMap, Json(b): Json<NewClient>)
     if name.is_empty() || name.chars().count() > 100 {
         return Err(AppError::BadRequest("enter a business name (up to 100 characters)".into()));
     }
+    let email = crate::password_reset::normal_email(&b.email)?;
     let Some(url) = p.owner_url.as_deref() else {
         return Err(AppError::BadRequest("set MIGRATE_DATABASE_URL on the server to add clients".into()));
     };
-    let hash = hashed(&b.admin_password, "admin").await?;
+    let hash = hashed(&crate::password_reset::new_reset_token(), "admin").await?;
     let taken: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM clients WHERE code=$1)")
         .bind(&code).fetch_one(&p.control).await?;
     if taken {
@@ -329,16 +338,20 @@ async fn create(State(p): State<Shared>, h: HeaderMap, Json(b): Json<NewClient>)
     // Run on a blocking thread: the migrator's future cannot move between threads, and setup
     // then finishes even if the browser disconnects.
     let (url, app_url, rt) = (url.to_string(), p.app_url.clone(), tokio::runtime::Handle::current());
-    let (c2, n2) = (code.clone(), name.clone());
+    let token = crate::password_reset::new_reset_token();
+    let (c2, n2, e2, t2) = (code.clone(), name.clone(), email.clone(), auth::token_hash(&token));
     let done = tokio::task::spawn_blocking(move || rt.block_on(async move {
         let (url, code, name) = (url.as_str(), c2, n2);
         crate::db::migrate_schema(url, &schema).await?;
         dbtools::grant_schema(url, &app_url, &schema).await?;
         let mut c = PgConnection::connect(url).await?;
         let mut tx = c.begin().await?;
-        sqlx::query(&format!("INSERT INTO {schema}.users (username, password_hash, role) VALUES ('admin',$1,'admin') \
-                              ON CONFLICT (username) DO UPDATE SET password_hash = EXCLUDED.password_hash"))
-            .bind(&hash).execute(&mut *tx).await?;
+        sqlx::query(&format!("INSERT INTO {schema}.users (username, password_hash, role, email) VALUES ('admin',$1,'admin',$2) \
+                              ON CONFLICT (username) DO UPDATE SET password_hash = EXCLUDED.password_hash, email = EXCLUDED.email"))
+            .bind(&hash).bind(&e2).execute(&mut *tx).await?;
+        sqlx::query(&format!("INSERT INTO {schema}.password_reset_tokens (user_id, token_hash, expires_at) \
+                              SELECT id, $1, now() + interval '48 hours' FROM {schema}.users WHERE username='admin'"))
+            .bind(&t2).execute(&mut *tx).await?;
         sqlx::query("INSERT INTO platform.clients (code, name, schema_name) VALUES ($1,$2,$3)")
             .bind(&code).bind(&name).bind(&schema).execute(&mut *tx).await?;
         tx.commit().await?;
@@ -351,7 +364,41 @@ async fn create(State(p): State<Shared>, h: HeaderMap, Json(b): Json<NewClient>)
         return Err(AppError::BadRequest("could not set up the client; see the server log, then try again".into()));
     }
     note(&p, "client.create", &code).await?;
-    Ok(Json(json!({"code": code, "name": name, "admin_username": "admin"})))
+    Ok(Json(invited(&email, &name, &code, &token).await))
+}
+
+/// If the email cannot be sent, the owner gets the link to pass on.
+async fn invited(email: &str, name: &str, code: &str, token: &str) -> Value {
+    let sent = crate::password_reset::send_invite(email, name, code, token).await;
+    let link = (!sent).then(|| format!("/?b={code}&reset={token}"));
+    json!({"code": code, "email": email, "sent": sent, "link": link})
+}
+
+#[derive(Deserialize)]
+struct Invite {
+    email: String,
+}
+
+/// A fresh link for an existing client's admin: for a lost or expired invitation.
+async fn invite(State(p): State<Shared>, h: HeaderMap, Path(code): Path<String>, Json(b): Json<Invite>) -> Result<Json<Value>> {
+    owner(&p, &h).await?;
+    if code == MAIN {
+        return Err(AppError::BadRequest("invite clients only".into()));
+    }
+    let email = crate::password_reset::normal_email(&b.email)?;
+    let schema = schema_of(&p, &code).await?;
+    let name: String = sqlx::query_scalar("SELECT name FROM clients WHERE code=$1").bind(&code).fetch_one(&p.control).await?;
+    let token = crate::password_reset::new_reset_token();
+    let mut tx = p.control.begin().await?;
+    let id: i64 = sqlx::query_scalar(&format!("UPDATE {schema}.users SET email=$1, active=TRUE WHERE username='admin' RETURNING id"))
+        .bind(&email).fetch_one(&mut *tx).await?;
+    sqlx::query(&format!("UPDATE {schema}.password_reset_tokens SET used_at=now() WHERE user_id=$1 AND used_at IS NULL"))
+        .bind(id).execute(&mut *tx).await?;
+    sqlx::query(&format!("INSERT INTO {schema}.password_reset_tokens (user_id, token_hash, expires_at) VALUES ($1,$2, now() + interval '48 hours')"))
+        .bind(id).bind(auth::token_hash(&token)).execute(&mut *tx).await?;
+    tx.commit().await?;
+    note(&p, "client.invite", &code).await?;
+    Ok(Json(invited(&email, &name, &code, &token).await))
 }
 
 async fn schema_of(p: &Platform, code: &str) -> Result<String> {

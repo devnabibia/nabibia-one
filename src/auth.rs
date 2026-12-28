@@ -217,7 +217,7 @@ pub async fn login(
         return Err(AppError::TooMany(secs));
     }
     let row: Option<(i64, String, String)> =
-        sqlx::query_as("SELECT id, password_hash, role FROM users WHERE username=$1 AND active")
+        sqlx::query_as("SELECT id, password_hash, role FROM users WHERE (username=$1 OR lower(email)=lower($1)) AND active ORDER BY (username=$1) DESC LIMIT 1")
             .bind(username)
             .fetch_optional(&db)
             .await?;
@@ -286,11 +286,15 @@ pub async fn logout(
 pub async fn me(
     State(db): State<Db>,
     Extension(u): Extension<AuthUser>,
+    Extension(business): Extension<crate::Business>,
 ) -> Result<Json<serde_json::Value>> {
     let role = format!("{:?}", u.role).to_lowercase();
     let email: Option<String> = sqlx::query_scalar("SELECT email FROM users WHERE id=$1").bind(u.id).fetch_one(&db).await?;
     let branch_id: Option<i64> = sqlx::query_scalar("SELECT branch_id FROM users WHERE id=$1").bind(u.id).fetch_one(&db).await?;
-    Ok(Json(serde_json::json!({ "id": u.id, "username": u.username, "email": email, "role": role, "branch_id": branch_id })))
+    // Only decides whether to show the link: the panel still asks for the owner password.
+    let platform_owner = business.0 == crate::platform::MAIN && role == "admin"
+        && email.as_deref().is_some_and(|e| e.trim().to_lowercase() == crate::platform::owner_email());
+    Ok(Json(serde_json::json!({ "id": u.id, "username": u.username, "email": email, "role": role, "branch_id": branch_id, "platform_owner": platform_owner })))
 }
 
 #[derive(Deserialize)]
