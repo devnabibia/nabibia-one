@@ -93,8 +93,8 @@ async fn send_reset(db: &Db, email: &str, base: &str, key: &str, business: &str)
         .post("https://api.resend.com/emails")
         .bearer_auth(key)
         .json(&json!({
-            "from": format!("Nabibia One <{from}>"), "to": [email], "subject": "Reset your Nabibia One password",
-            "html": format!("<p>Hello {},</p><p>Use the link below to reset your Nabibia One password. It expires in 30 minutes and works once.</p><p><a href=\"{}\">Reset password</a></p><p>If you did not request this, ignore this email.</p>", escape_html(&username), escape_html(&link))
+            "from": format!("TradeCore <{from}>"), "to": [email], "subject": "Reset your TradeCore password",
+            "html": format!("<p>Hello {},</p><p>Use the link below to reset your TradeCore password. It expires in 30 minutes and works once.</p><p><a href=\"{}\">Reset password</a></p><p>If you did not request this, ignore this email.</p>", escape_html(&username), escape_html(&link))
         }))
         .send()
         .await
