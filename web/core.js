@@ -45,34 +45,30 @@ async function api(path,o={}){
   return j;
 }
 async function loginRequest(body){
+  // A business link (/?b=code) still picks that business; otherwise the server works it out.
+  biz=new URLSearchParams(location.search).get('b')||'';
   const r=await fetch('/login',{method:'POST',credentials:'same-origin',cache:'no-store',
     headers:{'content-type':'application/json'},body:JSON.stringify(body)});
   const j=await r.json().catch(()=>({}));
-  if(r.status===401)throw new Error('Username or password is incorrect');
+  if(r.status===401)throw new Error('Email, username or password is incorrect');
   if(!r.ok)throw new Error(j.error||r.statusText);
+  const code=r.headers.get('x-business');biz=!code||code==='main'?'':code;
   return j;
 }
 function signOut(){mpesaRun++;mpesaWaiting=checkoutBusy=false;stopPosCamera();posCache=null;stockCache.clear();token=role=user=null;sessionStorage.clear();cart=[];loginView()}
 
 function loginView(){
   $('#app').innerHTML=`<div class="login-layout"><section class="login-hero" aria-label="TradeCore introduction"><div class="brand-lockup login-brand"><span class="brand-mark" aria-hidden="true">T</span><span class="brand-name"><strong>TradeCore</strong></span></div><h1>Know your stock.<span>Grow your business.</span></h1></section><div class="card login"><h3>Sign in</h3><form id="lf">
-  <label>Business code<input id="lb" autocomplete="organization" autocapitalize="none" placeholder="leave blank for main"></label>
-  <label>Email or username<input id="lu" autocomplete="username" required></label>
+  <label>Email or username<input id="lu" autocapitalize="none" autocomplete="username" required></label>
   <label>Password<input id="lp" type="password" autocomplete="current-password" required></label>
   <button class="pri">Sign in</button></form>
   <p><button type="button" class="sm" id="forgot-open">Forgot password?</button></p>
   <form id="forgot-form" hidden><label>Email address<input id="forgot-email" type="email" autocomplete="email" required></label><button class="pri">Send reset link</button></form>
-  <p><button type="button" class="sm" id="ar">Admin password recovery</button></p>
-  <form id="arf" hidden><label>Recovery token<input id="art" type="password" autocomplete="off" required></label><label>New admin password<input id="arp" type="password" minlength="10" autocomplete="new-password" required></label><button class="pri">Reset admin password</button></form>
   <p class="brand-footer">developed by <b>Nabibia Systems</b></p></div></div>`;
   $('#forgot-open').onclick=()=>{$('#forgot-form').hidden=!$('#forgot-form').hidden};
-  $('#forgot-form').onsubmit=async e=>{e.preventDefault();const b=$('#forgot-form button');b.disabled=true;b.textContent='Sending...';try{const r=await fetch('/password/forgot',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:$('#forgot-email').value.trim()})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Could not send reset email');toast(j.message||'If that email belongs to an active account, a reset link has been sent.');$('#forgot-form').reset()}catch(x){toast(x.message,1)}finally{b.disabled=false;b.textContent='Send reset link'}};
-  $('#ar').onclick=()=>{$('#arf').hidden=!$('#arf').hidden};
-  $('#arf').onsubmit=async e=>{e.preventDefault();const b=$('#arf button');b.disabled=true;b.textContent='Resetting...';try{const r=await fetch('/admin/recovery',{method:'POST',headers:{'content-type':'application/json','x-admin-recovery-token':$('#art').value},body:JSON.stringify({password:$('#arp').value})});const j=await r.json().catch(()=>({}));if(r.status===401)throw new Error('Recovery is not enabled, or the token is wrong or already used');if(!r.ok)throw new Error(j.error||'Recovery failed');$('#arf').reset();$('#arf').hidden=true;toast('Admin password reset. Remove ADMIN_RECOVERY_TOKEN from Render now.')}catch(x){toast(x.message,1)}finally{b.disabled=false;b.textContent='Reset admin password'}};
+  $('#forgot-form').onsubmit=async e=>{e.preventDefault();const b=$('#forgot-form button');b.disabled=true;b.textContent='Sending...';try{biz=new URLSearchParams(location.search).get('b')||'';const r=await fetch('/password/forgot',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:$('#forgot-email').value.trim()})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Could not send reset email');toast(j.message||'If that email belongs to an active account, a reset link has been sent.');$('#forgot-form').reset()}catch(x){toast(x.message,1)}finally{b.disabled=false;b.textContent='Send reset link'}};
   const resetToken=new URLSearchParams(location.search).get('reset');
-  if(resetToken){$('#lf').hidden=true;$('#forgot-open').hidden=true;$('#forgot-form').hidden=true;$('#ar').hidden=true;$('#arf').hidden=true;const form=document.createElement('form');form.className='card';form.innerHTML='<h3>Choose a new password</h3><label>New password (10+)<input id="reset-password" type="password" minlength="10" required></label><button class="pri">Reset password</button>';$('#lf').insertAdjacentElement('afterend',form);form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button');b.disabled=true;b.textContent='Resetting...';try{const res=await fetch('/password/reset',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:resetToken,password:$('#reset-password').value})});const j=await res.json().catch(()=>({}));if(!res.ok)throw new Error(j.error||'Reset link is invalid or expired');history.replaceState({},'',location.pathname);toast('Password updated. Sign in.');form.remove();$('#lf').hidden=false;$('#forgot-open').hidden=false}catch(x){toast(x.message,1)}finally{b.disabled=false;b.textContent='Reset password'}}}
-  $('#lb').value=biz;
-  $('#lb').oninput=()=>{biz=$('#lb').value.trim().toLowerCase()};
+  if(resetToken){$('#lf').hidden=true;$('#forgot-open').hidden=true;$('#forgot-form').hidden=true;const form=document.createElement('form');form.className='card';form.innerHTML='<h3>Choose a new password</h3><label>New password (10+)<input id="reset-password" type="password" minlength="10" required></label><button class="pri">Reset password</button>';$('#lf').insertAdjacentElement('afterend',form);form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button');b.disabled=true;b.textContent='Resetting...';try{const res=await fetch('/password/reset',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:resetToken,password:$('#reset-password').value})});const j=await res.json().catch(()=>({}));if(!res.ok)throw new Error(j.error||'Reset link is invalid or expired');history.replaceState({},'',location.pathname);toast('Password updated. Sign in.');form.remove();$('#lf').hidden=false;$('#forgot-open').hidden=false}catch(x){toast(x.message,1)}finally{b.disabled=false;b.textContent='Reset password'}}}
   $('#lu').focus();
   $('#lf').onsubmit=async e=>{e.preventDefault();const u=$('#lu').value,p=$('#lp').value,b=$('#lf button');b.disabled=true;b.textContent='Signing in...';try{const r=await loginRequest({username:u.trim(),password:p});finishLogin(r,u.trim())}catch(x){toast(x.message,1)}finally{b.disabled=false;b.textContent='Sign in'}};
 }

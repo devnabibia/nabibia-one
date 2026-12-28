@@ -51,7 +51,7 @@ pub async fn send_invite(email: &str, business_name: &str, code: &str, token: &s
     let (Ok(base), Ok(key)) = (std::env::var("APP_BASE_URL"), std::env::var("RESEND_API_KEY")) else { return false };
     let from = std::env::var("RESEND_FROM_EMAIL").unwrap_or_else(|_| "no-reply@nabibia.co.ke".into());
     let link = format!("{}/?b={code}&reset={token}", base.trim_end_matches('/'));
-    let html = format!("<p>{} now has a TradeCore account.</p><p><a href=\"{}\">Choose your password</a> (the link lasts 48 hours and works once).</p><p>Then sign in with business code <b>{code}</b> and this email address.</p>",
+    let html = format!("<p>{} now has a TradeCore account.</p><p><a href=\"{}\">Choose your password</a> (the link lasts 48 hours and works once).</p><p>Then sign in with this email address.</p>",
         escape_html(business_name), escape_html(&link));
     mail_client().post("https://api.resend.com/emails").bearer_auth(key)
         .json(&json!({"from": format!("TradeCore <{from}>"), "to": [email], "subject": "Your TradeCore account", "html": html}))

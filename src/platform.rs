@@ -99,9 +99,131 @@ pub struct Platform {
 }
 type Shared = Arc<Platform>;
 
+/// Forgot password without a business code: every business that has this email sends its own link.
+async fn forgot_everywhere(p: Shared, req: Request<Body>) -> Result<Response> {
+    let (parts, body) = req.into_parts();
+    let bytes = axum::body::to_bytes(body, 8 * 1024)
+        .await
+        .map_err(|_| AppError::BadRequest("invalid request".into()))?;
+    let email = serde_json::from_slice::<Value>(&bytes)
+        .ok()
+        .and_then(|v| v["email"].as_str().map(|e| e.trim().to_lowercase()))
+        .unwrap_or_default();
+    let clients: Vec<(String, String)> = sqlx::query_as("SELECT code, schema_name FROM clients WHERE active ORDER BY code")
+        .fetch_all(&p.control)
+        .await?;
+    let sql = clients
+        .iter()
+        .map(|(code, schema)| format!("SELECT '{code}'::text FROM {schema}.users WHERE lower(email)=$1 AND active"))
+        .collect::<Vec<_>>()
+        .join(" UNION ALL ");
+    let mut codes: Vec<String> = if sql.is_empty() {
+        Vec::new()
+    } else {
+        sqlx::query_scalar(&sql).bind(&email).fetch_all(&p.control).await?
+    };
+    // An unknown address goes to the main business, so the answer looks the same.
+    if codes.is_empty() {
+        codes.push(MAIN.into());
+    }
+    let mut answer = None;
+    for code in codes {
+        let mut parts = parts.clone();
+        parts.headers.insert("x-business", code.parse().map_err(|_| AppError::Busy)?);
+        let req = Request::from_parts(parts, Body::from(bytes.clone()));
+        let res = Box::pin(dispatch(State(p.clone()), req)).await?;
+        if answer.is_none() || res.status().is_success() {
+            answer = Some(res);
+        }
+    }
+    answer.ok_or(AppError::Busy)
+}
+
+/// Sets X-Business on a sign-in request. When several businesses have a user with this name, the
+/// password decides. If it fits more than one, the person is asked to use their email instead.
+/// The lookup uses the platform pool, so it opens no extra connections per business.
+async fn find_business(p: &Platform, req: Request<Body>) -> Result<Request<Body>> {
+    let (mut parts, body) = req.into_parts();
+    let bytes = axum::body::to_bytes(body, 8 * 1024)
+        .await
+        .map_err(|_| AppError::BadRequest("invalid sign-in request".into()))?;
+    let l: Login = serde_json::from_slice(&bytes)
+        .map_err(|_| AppError::BadRequest("enter your email or username and password".into()))?;
+    let name = l.username.trim().to_string();
+    // Anything too long is left to the normal sign-in to refuse.
+    if !name.is_empty() && name.len() <= 254 && l.password.len() <= 512 {
+        let clients: Vec<(String, String)> = sqlx::query_as("SELECT code, schema_name FROM clients ORDER BY code")
+            .fetch_all(&p.control)
+            .await?;
+        // Schema names are "erp" or "c_<validated code>", never free text.
+        let sql = clients
+            .iter()
+            .map(|(code, schema)| {
+                format!("(SELECT '{code}'::text, password_hash FROM {schema}.users WHERE (username=$1 OR lower(email)=lower($1)) AND active ORDER BY (username=$1) DESC LIMIT 1)")
+            })
+            .collect::<Vec<_>>()
+            .join(" UNION ALL ");
+        let mut found: Vec<(String, String)> = if sql.is_empty() {
+            Vec::new()
+        } else {
+            sqlx::query_as(&sql).bind(&name).fetch_all(&p.control).await?
+        };
+        if found.len() > 1 {
+            // Passwords are tried here, so lockouts must apply here too.
+            let peer = parts
+                .extensions
+                .get::<ConnectInfo<SocketAddr>>()
+                .map(|c| c.0)
+                .ok_or(AppError::Busy)?;
+            let ip = security::client_ip(&parts.headers, peer);
+            let key = name.to_lowercase();
+            if let Some(s) = security::blocked(&p.control, &ip, &key).await? {
+                return Err(AppError::TooMany(s));
+            }
+            let _attempt = crate::limits::Attempt::start(format!("find|{ip}|{key}"), 2)?;
+            let mut matches = Vec::new();
+            for (code, hash) in &found {
+                let slot = crate::limits::hash_permit().await?;
+                let (pw, hash) = (l.password.clone(), hash.clone());
+                let (ok, _slot) = crate::limits::hashing(slot, move || auth::verify(&hash, &pw)).await?;
+                if ok {
+                    matches.push(code.clone());
+                }
+            }
+            match matches.as_slice() {
+                [] => {
+                    security::record_failure(&p.control, &ip, &key).await?;
+                    return Err(AppError::Unauthorized);
+                }
+                [one] => found.retain(|(code, _)| code == one),
+                _ => return Err(AppError::Conflict("sign in with your email address".into())),
+            }
+        }
+        // No match goes to the main business, which answers like any wrong password.
+        if let Some((code, _)) = found.first() {
+            parts.headers.insert("x-business", code.parse().map_err(|_| AppError::Busy)?);
+        }
+    }
+    Ok(Request::from_parts(parts, Body::from(bytes)))
+}
+
 /// Sends a request to the business named in X-Business, if it is active.
 /// The header only chooses where to look: a session token is valid only inside its own business.
-pub async fn dispatch(State(p): State<Shared>, req: Request<Body>) -> Result<Response> {
+pub async fn dispatch(State(p): State<Shared>, mut req: Request<Body>) -> Result<Response> {
+    // Sign-in needs no business code: the server finds the business from the email or username
+    // and names it in the response, so later requests can send it.
+    if req.method() == axum::http::Method::POST
+        && req.uri().path() == "/password/forgot"
+        && !req.headers().contains_key("x-business")
+    {
+        return forgot_everywhere(p, req).await;
+    }
+    let signing_in = req.method() == axum::http::Method::POST
+        && req.uri().path() == "/login"
+        && !req.headers().contains_key("x-business");
+    if signing_in {
+        req = find_business(&p, req).await?;
+    }
     let code = req
         .headers()
         .get("x-business")
@@ -142,7 +264,13 @@ pub async fn dispatch(State(p): State<Shared>, req: Request<Body>) -> Result<Res
             }
         }
     };
-    Ok(router.oneshot(req).await.into_response())
+    let mut res = router.oneshot(req).await.into_response();
+    if signing_in {
+        if let Ok(v) = code.parse() {
+            res.headers_mut().insert("x-business", v);
+        }
+    }
+    Ok(res)
 }
 
 pub fn routes() -> Router<Shared> {
