@@ -243,7 +243,7 @@ async function charge(){
     stockSeq++;
     drawCart();$('#q').value='';drawGrid();$('#q').focus();
     if(mpesaId){sessionStorage.removeItem(mpesaKey()+'_paid');mpesaButtons()}
-    $('#rcpt').innerHTML='<div class="rcpt"><h3>Nabibia One · Receipt #'+receipt.id+'</h3>'+
+    $('#rcpt').innerHTML='<div class="rcpt"><h3>TradeCore · Receipt #'+receipt.id+'</h3>'+
       '<p class="mut">'+esc(receipt.created_at)+' · '+esc(receipt.payment_method)+'</p>'+(customerName?'<p>Customer: '+esc(customerName)+'</p>':'')+
       receipt.lines.map(line=>'<div class="row"><span>'+esc(productNames[line.product_id]||('Product '+line.product_id))+' × '+line.qty+'</span><b>'+money(line.qty*line.unit_price_cents)+'</b></div>').join('')+
       '<div class="row"><span>Subtotal</span><b>'+money(receipt.subtotal_cents)+'</b></div>'+

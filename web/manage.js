@@ -271,7 +271,7 @@ async function transactions(){
     document.querySelectorAll('[data-tx]').forEach(b=>b.onclick=async()=>{
       try{
         const r=await api('/sales/'+b.dataset.tx);
-        $('#txdetail').innerHTML=`<div class="rcpt"><h3>Nabibia One · Receipt #${r.id}</h3>
+        $('#txdetail').innerHTML=`<div class="rcpt"><h3>TradeCore · Receipt #${r.id}</h3>
           <p class="mut">${esc(r.created_at)} · ${esc(r.payment_method)}</p>
           ${r.lines.map(l=>`<div class="row"><span>${esc(names[l.product_id]||('Product '+l.product_id))} × ${l.qty}</span><b>${money(l.unit_price_cents*l.qty)}</b></div>`).join('')}
           <div class="row"><span>Subtotal</span><b>${money(r.subtotal_cents)}</b></div>

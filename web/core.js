@@ -55,7 +55,7 @@ async function loginRequest(body){
 function signOut(){mpesaRun++;mpesaWaiting=checkoutBusy=false;stopPosCamera();posCache=null;stockCache.clear();token=role=user=null;sessionStorage.clear();cart=[];loginView()}
 
 function loginView(){
-  $('#app').innerHTML=`<div class="login-layout"><section class="login-hero" aria-label="Nabibia One introduction"><div class="brand-lockup login-brand"><span class="brand-mark" aria-hidden="true">N</span><span class="brand-name"><strong>Nabibia One</strong></span></div><h1>Know your stock.<span>Grow your business.</span></h1></section><div class="card login"><h3>Sign in</h3><form id="lf">
+  $('#app').innerHTML=`<div class="login-layout"><section class="login-hero" aria-label="TradeCore introduction"><div class="brand-lockup login-brand"><span class="brand-mark" aria-hidden="true">T</span><span class="brand-name"><strong>TradeCore</strong></span></div><h1>Know your stock.<span>Grow your business.</span></h1></section><div class="card login"><h3>Sign in</h3><form id="lf">
   <label>Business code<input id="lb" autocomplete="organization" autocapitalize="none" placeholder="leave blank for main"></label>
   <label>Username<input id="lu" autocomplete="username" required></label>
   <label>Password<input id="lp" type="password" autocomplete="current-password" required></label>
@@ -85,7 +85,7 @@ function finishLogin(r,u){
 const tabs=[['dash','Overview',2,dash],['pos','POS',1,pos],['tx','Transactions',1,transactions],['till','Shifts',1,till],['stock','Stock',1,stockV],['branches','Branches',2,branchesV],['buy','Purchasing',2,buy],['expenses','Expenses',2,expensesV],['ret','Returns',2,ret],['contacts','Contacts',2,contacts],['reports','Reports',2,reportsV],['users','Users',3,usersV],['audit','Audit',3,auditV],['acct','Account',1,acct]];
 function appView(initialTab='pos'){
   loadHeldCarts();
-  $('#app').innerHTML=`<header><div class="brand-lockup"><span class="brand-mark" aria-hidden="true">N</span><span class="brand-name"><strong>Nabibia One</strong></span></div><nav id="nav" aria-label="Main navigation"></nav><span class="who">${esc(user)} · ${esc(role)}</span><button class="ghost" id="out" type="button">Sign out</button></header><main id="view"></main><footer class="brand-footer">developed by <b>Nabibia Systems</b></footer>`;
+  $('#app').innerHTML=`<header><div class="brand-lockup"><span class="brand-mark" aria-hidden="true">T</span><span class="brand-name"><strong>TradeCore</strong></span></div><nav id="nav" aria-label="Main navigation"></nav><span class="who">${esc(user)} · ${esc(role)}</span><button class="ghost" id="out" type="button">Sign out</button></header><main id="view"></main><footer class="brand-footer">developed by <b>Nabibia Systems</b></footer>`;
   $('#nav').innerHTML=tabs.filter(t=>rank[role]>=t[2]).map(t=>`<button data-t="${t[0]}">${t[1]}</button>`).join('');
   document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
   $('#out').onclick=()=>{api('/logout',{method:'POST'}).catch(()=>{});signOut()};

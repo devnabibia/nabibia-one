@@ -1,8 +1,8 @@
-# Nabibia One
+# TradeCore
 
 **Putting this on the internet? Read [GOING-LIVE.md](GOING-LIVE.md) first**: HTTPS proxy, database roles, backups, and what is and isn't protected.
 
-Nabibia One is a shop-management system built with Rust, Axum, SQLx and PostgreSQL. It includes point of sale, branch-aware stock, purchasing, returns, staff shifts, cash tills, expenses, customer invoices, supplier bills, audit history and management reports.
+TradeCore is a shop-management system built with Rust, Axum, SQLx and PostgreSQL. It includes point of sale, branch-aware stock, purchasing, returns, staff shifts, cash tills, expenses, customer invoices, supplier bills, audit history and management reports.
 
 **Deployment model:** one deployment serves several client businesses, each in its own PostgreSQL schema. See *Platform owner and clients* below.
 
