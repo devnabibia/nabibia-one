@@ -71,7 +71,7 @@ pub struct TransferRequest {
     from_branch_id: i64,
     to_branch_id: i64,
     product_id: i64,
-    qty: i64,
+    #[serde(deserialize_with = "crate::amount::qty")] qty: i64,
     note: Option<String>,
 }
 #[derive(Serialize)]

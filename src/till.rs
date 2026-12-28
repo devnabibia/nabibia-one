@@ -135,7 +135,7 @@ pub async fn open_session_id_shared(conn: &mut PgConnection, user_id: i64) -> Re
 
 #[derive(Deserialize)]
 pub struct OpenReq {
-    opening_float_cents: i64,
+    #[serde(deserialize_with = "crate::amount::cents")] opening_float_cents: i64,
 }
 
 pub async fn open(
@@ -196,7 +196,7 @@ pub async fn current(
 #[derive(Deserialize)]
 pub struct MoveReq {
     direction: String,
-    amount_cents: i64,
+    #[serde(deserialize_with = "crate::amount::cents")] amount_cents: i64,
     reason: String,
 }
 
@@ -236,7 +236,7 @@ pub async fn movement(
 
 #[derive(Deserialize)]
 pub struct CloseReq {
-    counted_cash_cents: i64,
+    #[serde(deserialize_with = "crate::amount::cents")] counted_cash_cents: i64,
     note: Option<String>,
 }
 
@@ -291,7 +291,7 @@ pub async fn close(
 
 #[derive(Deserialize)]
 pub struct ForceCloseReq {
-    counted_cash_cents: i64,
+    #[serde(deserialize_with = "crate::amount::cents")] counted_cash_cents: i64,
     reason: String,
 }
 

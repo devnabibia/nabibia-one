@@ -145,7 +145,7 @@ pub async fn enabled(Extension(Business(b)): Extension<Business>) -> Json<Value>
 #[derive(Deserialize)]
 pub struct Prompt {
     phone: String,
-    amount_cents: i64,
+    #[serde(deserialize_with = "crate::amount::cents")] amount_cents: i64,
 }
 
 pub async fn prompt(

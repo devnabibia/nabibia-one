@@ -21,8 +21,8 @@ pub struct NewPo {
 #[derive(Deserialize)]
 pub struct NewPoLine {
     product_id: i64,
-    qty: i64,
-    unit_cost_cents: i64,
+    #[serde(deserialize_with = "crate::amount::qty")] qty: i64,
+    #[serde(deserialize_with = "crate::amount::cents")] unit_cost_cents: i64,
 }
 
 #[derive(Serialize, FromRow)]
@@ -113,6 +113,9 @@ pub async fn create(
         sum.checked_add(amount)
             .ok_or_else(|| AppError::BadRequest("purchase-order amount exceeds the supported limit".into()))
     })?;
+    if total > crate::amount::MAX_CENTS {
+        return Err(AppError::BadRequest("purchase-order amount exceeds the supported limit".into()));
+    }
     audit::log(
         &mut tx,
         Some(&me),
@@ -142,7 +145,7 @@ pub async fn get_one(State(db): State<Db>, Path(id): Path<i64>) -> Result<Json<P
 #[derive(Deserialize)]
 pub struct ReceiveLine {
     line_id: i64,
-    qty: i64,
+    #[serde(deserialize_with = "crate::amount::qty")] qty: i64,
 }
 #[derive(Deserialize)]
 pub struct ReceiveRequest {

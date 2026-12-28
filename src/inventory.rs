@@ -91,7 +91,7 @@ pub async fn low_stock(State(db): State<Db>, Query(q): Query<LowStockQuery>) -> 
 #[derive(Deserialize)]
 pub struct Adjust {
     product_id: i64,
-    qty: i64,
+    #[serde(deserialize_with = "crate::amount::qty")] qty: i64,
     branch_id: Option<i64>,
     note: Option<String>,
 }

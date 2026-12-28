@@ -38,12 +38,12 @@ fn visible_to(user: &AuthUser, mut p: Product) -> Product {
 pub struct NewProduct {
     sku: String,
     name: String,
-    price_cents: i64,
+    #[serde(deserialize_with = "crate::amount::cents")] price_cents: i64,
     barcode: Option<String>,
     #[serde(default)]
-    cost_cents: i64,
+    #[serde(deserialize_with = "crate::amount::cents")] cost_cents: i64,
     #[serde(default)]
-    reorder_level: i64,
+    #[serde(deserialize_with = "crate::amount::qty")] reorder_level: i64,
 }
 
 const PCOLS: &str = "id, sku, name, barcode, price_cents, cost_cents, reorder_level, active";
@@ -134,7 +134,9 @@ pub async fn by_barcode(
 #[derive(Deserialize)]
 pub struct PatchProduct {
     name: Option<String>,
+    #[serde(default, deserialize_with = "crate::amount::opt_cents")]
     price_cents: Option<i64>,
+    #[serde(default, deserialize_with = "crate::amount::opt_qty")]
     reorder_level: Option<i64>,
     barcode: Option<String>,
     active: Option<bool>,

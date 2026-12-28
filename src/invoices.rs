@@ -9,7 +9,7 @@ use sqlx::FromRow;
 pub struct NewInvoice { sale_id: i64, due_date: String }
 
 #[derive(Deserialize)]
-pub struct NewPayment { amount_cents: i64, payment_method: String, reference: Option<String> }
+pub struct NewPayment { #[serde(deserialize_with = "crate::amount::cents")] amount_cents: i64, payment_method: String, reference: Option<String> }
 
 #[derive(Deserialize)]
 pub struct InvoiceQuery { status: Option<String>, customer_id: Option<i64> }

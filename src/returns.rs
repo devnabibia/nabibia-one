@@ -25,7 +25,7 @@ pub struct NewReturn {
 #[derive(Deserialize)]
 pub struct RetLine {
     product_id: i64,
-    qty: i64,
+    #[serde(deserialize_with = "crate::amount::qty")] qty: i64,
 }
 
 #[derive(Serialize, FromRow)]

@@ -9,7 +9,7 @@ use sqlx::FromRow;
 pub struct NewExpense {
     category: String,
     description: String,
-    amount_cents: i64,
+    #[serde(deserialize_with = "crate::amount::cents")] amount_cents: i64,
     payment_method: String,
     reference: Option<String>,
 }

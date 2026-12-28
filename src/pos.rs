@@ -20,13 +20,13 @@ pub struct Checkout {
     branch_id: Option<i64>,
     payment_method: String,
     #[serde(default)]
-    discount_cents: i64,
+    #[serde(deserialize_with = "crate::amount::cents")] discount_cents: i64,
     lines: Vec<CartLine>,
 }
 #[derive(Deserialize)]
 pub struct CartLine {
     product_id: i64,
-    qty: i64,
+    #[serde(deserialize_with = "crate::amount::qty")] qty: i64,
 }
 
 #[derive(Serialize, FromRow)]
@@ -160,6 +160,9 @@ pub async fn checkout(
             .and_then(|amount| subtotal.checked_add(amount))
             .ok_or_else(|| AppError::BadRequest("sale amount exceeds the supported limit".into()))?;
         subtotal = line_total;
+    }
+    if subtotal > crate::amount::MAX_CENTS || cogs_total > crate::amount::MAX_CENTS {
+        return Err(AppError::BadRequest("sale amount exceeds the supported limit".into()));
     }
     if req.discount_cents > subtotal {
         return Err(AppError::BadRequest("discount exceeds subtotal".into()));
