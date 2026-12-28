@@ -35,7 +35,12 @@ async function api(path,o={}){
   if(!o.quiet)busy(1);
   let r,j;
   try{
-  r=await fetch(path,{method,headers:{'content-type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(retry?{'Idempotency-Key':retry.key}:{})},body});
+  // A read is safe to repeat: wait and try again while the server is busy.
+  for(let n=1;;n++){
+    r=await fetch(path,{method,headers:{'content-type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(retry?{'Idempotency-Key':retry.key}:{})},body});
+    if(r.status!==503||method!=='GET'||n>2)break;
+    await new Promise(done=>setTimeout(done,n*1000));
+  }
   if(sig&&r.status<500)pending.delete(sig);
   j=await r.json().catch(()=>({}));
   }catch(e){throw new Error('No connection. Try again.')}

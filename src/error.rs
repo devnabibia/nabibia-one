@@ -18,10 +18,23 @@ pub enum AppError {
 
 pub type Result<T> = std::result::Result<T, AppError>;
 
+/// The database or its pooler has no free connection. Supabase reports EMAXCONNSESSION.
+pub fn is_pool_full(e: &sqlx::Error) -> bool {
+    match e {
+        sqlx::Error::PoolTimedOut => true,
+        sqlx::Error::Database(d) => {
+            d.code().as_deref() == Some("53300") || d.message().contains("EMAXCONN")
+        }
+        _ => false,
+    }
+}
+
 impl From<sqlx::Error> for AppError {
     fn from(e: sqlx::Error) -> Self {
+        if is_pool_full(&e) {
+            return AppError::Busy;
+        }
         match e {
-            sqlx::Error::PoolTimedOut => AppError::Busy,
             // statement_timeout cancelled the query.
             sqlx::Error::Database(ref d) if d.code().as_deref() == Some("57014") => AppError::Busy,
             sqlx::Error::RowNotFound => AppError::NotFound("not found".into()),
