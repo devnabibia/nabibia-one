@@ -237,10 +237,14 @@ pub async fn checkout(
 
 pub async fn list(
     State(db): State<Db>,
+    Extension(user): Extension<AuthUser>,
 ) -> Result<Json<Vec<Sale>>> {
+    // A cashier sees only the sales they made; managers and admins see all.
+    let only = matches!(user.role, crate::auth::Role::Cashier).then_some(user.id);
     let rows = sqlx::query_as::<_, Sale>(&format!(
-        "SELECT {SALE_COLS} FROM sales ORDER BY id DESC LIMIT 100"
+        "SELECT {SALE_COLS} FROM sales WHERE ($1::BIGINT IS NULL OR user_id=$1) ORDER BY id DESC LIMIT 100"
     ))
+    .bind(only)
     .fetch_all(&db)
     .await?;
     Ok(Json(rows))
@@ -260,7 +264,14 @@ pub async fn list_mine(
     Ok(Json(rows))
 }
 
-pub async fn get_one(State(db): State<Db>, Path(id): Path<i64>) -> Result<Json<Receipt>> {
+pub async fn get_one(State(db): State<Db>, Extension(user): Extension<AuthUser>, Path(id): Path<i64>) -> Result<Json<Receipt>> {
+    if matches!(user.role, crate::auth::Role::Cashier) {
+        let mine: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM sales WHERE id=$1 AND user_id=$2)")
+            .bind(id).bind(user.id).fetch_one(&db).await?;
+        if !mine {
+            return Err(AppError::NotFound("sale not found".into()));
+        }
+    }
     Ok(Json(load(&db, id).await?))
 }
 

@@ -501,7 +501,7 @@ async function ownerApi(path,body){
   return j;
 }
 function ownerLogin(){
-  $('#app').innerHTML=`<form class="card login" id="of"><h3>Platform owner</h3><label>Username<input id="ou" autocomplete="username" required></label><label>Password<input id="op" type="password" autocomplete="current-password" required></label><button class="pri">Sign in</button></form>`;
+  $('#app').innerHTML=`<form class="card login" id="of"><h3>Platform owner</h3><label>Owner email<input id="ou" type="email" autocomplete="username" required></label><label>Password<input id="op" type="password" autocomplete="current-password" required></label><button class="pri">Sign in</button></form>`;
   $('#of').onsubmit=async e=>{e.preventDefault();try{const r=await ownerApi('login',{username:$('#ou').value,password:$('#op').value});ownerToken=r.token;sessionStorage.setItem('ot',ownerToken);ownerView()}catch(x){toast(x.message,1)}};
 }
 async function ownerView(){
@@ -512,7 +512,8 @@ async function ownerView(){
   $('#app').innerHTML=`<div style="max-width:1000px;margin:0 auto;padding:16px">
   <div class="card"><h3>Clients</h3><p class="mut">${list.length} businesses, ${list.filter(c=>c.active&&!c.expired).length} active</p><input id="cs" type="search" placeholder="Search by name or code" aria-label="Search clients">
   <div style="overflow-x:auto"><table><tr><th>Business</th><th>Code</th><th>Added</th><th class="num">Users</th><th class="num">Sales, 30 days</th><th>Last sale</th><th>Plan</th><th>Paid until</th><th>Status</th><th></th></tr>${list.map(c=>`<tr data-row="${esc((c.name+' '+c.code).toLowerCase())}"><td>${esc(c.name)}</td><td>${esc(c.code)}</td><td>${esc(c.created)}</td><td class="num">${n(c.users)}</td><td class="num">${n(c.sales_30d)}</td><td>${esc(c.last_sale||'none')}</td><td>${esc(c.plan)}</td><td>${esc(c.paid_until||'no expiry')}</td><td>${!c.active?'deactivated':c.expired?'expired':'active'}</td><td>${c.code==='main'?'':`<button class="sm" type="button" data-code="${esc(c.code)}" data-on="${c.active?1:0}">${c.active?'Deactivate':'Activate'}</button>`}</td></tr>`).join('')}</table></div></div>
-  <div class="cols"><form class="card" id="nc"><h3>Add client</h3>${field('Business name','n1','')}${field('Business code','n2','pattern="[a-z][a-z0-9_]{1,29}"')}${field('Password for their admin (10+)','n3',newPw)}<button class="pri">Add client</button></form>
+  <div class="cols"><form class="card" id="nc"><h3>Add client</h3>${field('Business name','n1','')}${field('Business code','n2','pattern="[a-z][a-z0-9_]{1,29}"')}${field('Their email','n3','type="email"')}<button class="pri">Add and send invite</button><p class="mut" id="invite-note" role="status"></p></form>
+  <form class="card" id="iv"><h3>Send a new invite</h3><label>Client<select id="i1">${list.filter(c=>c.code!=='main').map(c=>`<option value="${esc(c.code)}">${esc(c.name)}</option>`).join('')}</select></label>${field('Their email','i2','type="email"')}<button class="pri">Send invite</button></form>
   <form class="card" id="ra"><h3>Reset a client's admin password</h3><label>Client<select id="a1">${options}</select></label>${field('New password (10+)','a2',newPw)}<button class="pri">Reset password</button></form>
   <form class="card" id="bill-client"><h3>Billing</h3><label>Client<select id="b1">${list.filter(c=>c.code!=='main').map(c=>`<option value="${esc(c.code)}">${esc(c.name)}</option>`).join('')}</select></label><label>Plan<input id="b2" maxlength="60"></label><label>Paid until (blank for no expiry)<input id="b3" type="date"></label><button class="pri">Save billing</button></form>
   <form class="card" id="op-form"><h3>Change your password</h3>${field('Current password','p0','type="password" autocomplete="current-password"')}${field('New password (10+)','p1',newPw)}<button class="pri">Change password</button></form></div>
@@ -523,7 +524,10 @@ async function ownerView(){
   $('#b1').onchange=fill;fill();
   $('#bill-client').onsubmit=async e=>{e.preventDefault();if(!$('#b1').value)return;try{await ownerApi('clients/'+$('#b1').value+'/billing',{plan:$('#b2').value,paid_until:$('#b3').value||null});toast('Billing saved');ownerView()}catch(x){toast(x.message,1)}};
   $('#op-form').onsubmit=async e=>{e.preventDefault();try{await ownerApi('password',{current:$('#p0').value,password:$('#p1').value});toast('Password changed. Sign in again.');ownerToken=null;sessionStorage.removeItem('ot');ownerLogin()}catch(x){toast(x.message,1)}};
-  $('#nc').onsubmit=async e=>{e.preventDefault();const b=$('#nc button');b.disabled=true;try{const r=await ownerApi('clients',{name:$('#n1').value,code:$('#n2').value,admin_password:$('#n3').value});toast('Added. They sign in with code '+r.code+', user admin');ownerView()}catch(x){toast(x.message,1);b.disabled=false}};
+  const invited=r=>r.sent?'Invite sent to '+r.email:'Email not sent. Give them this link (48 hours): '+location.origin+r.link;
+  const after=async r=>{const msg=invited(r);await ownerView();$('#invite-note').textContent=msg};
+  $('#nc').onsubmit=async e=>{e.preventDefault();const b=$('#nc button');b.disabled=true;try{await after(await ownerApi('clients',{name:$('#n1').value,code:$('#n2').value,email:$('#n3').value}))}catch(x){toast(x.message,1);b.disabled=false}};
+  $('#iv').onsubmit=async e=>{e.preventDefault();if(!$('#i1').value)return;try{await after(await ownerApi('clients/'+$('#i1').value+'/invite',{email:$('#i2').value}))}catch(x){toast(x.message,1)}};
   $('#ra').onsubmit=async e=>{e.preventDefault();try{await ownerApi('clients/'+$('#a1').value+'/admin-password',{password:$('#a2').value});toast('Password reset');$('#a2').value=''}catch(x){toast(x.message,1)}};
   // Deactivating takes two clicks, so a slip does not lock a business out.
   document.querySelectorAll('[data-code]').forEach(b=>b.onclick=async()=>{const on=b.dataset.on==='1';if(on&&!b.dataset.sure){b.dataset.sure=1;b.textContent='Click again to deactivate';return}try{await ownerApi('clients/'+b.dataset.code+(on?'/deactivate':'/activate'),{});ownerView()}catch(x){toast(x.message,1)}});

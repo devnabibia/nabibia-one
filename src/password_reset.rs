@@ -35,6 +35,29 @@ fn mail_client() -> &'static reqwest::Client {
     })
 }
 
+pub fn new_reset_token() -> String {
+    let mut bytes = [0u8; 32];
+    OsRng.fill_bytes(&mut bytes);
+    bytes.iter().map(|v| format!("{v:02x}")).collect()
+}
+
+pub fn normal_email(s: &str) -> Result<String> {
+    let e = s.trim().to_lowercase();
+    if valid_email(&e) { Ok(e) } else { Err(AppError::BadRequest("Enter a valid email address".into())) }
+}
+
+/// Emails a new customer the link to choose their password. False if it could not be sent.
+pub async fn send_invite(email: &str, business_name: &str, code: &str, token: &str) -> bool {
+    let (Ok(base), Ok(key)) = (std::env::var("APP_BASE_URL"), std::env::var("RESEND_API_KEY")) else { return false };
+    let from = std::env::var("RESEND_FROM_EMAIL").unwrap_or_else(|_| "no-reply@nabibia.co.ke".into());
+    let link = format!("{}/?b={code}&reset={token}", base.trim_end_matches('/'));
+    let html = format!("<p>{} now has a TradeCore account.</p><p><a href=\"{}\">Choose your password</a> (the link lasts 48 hours and works once).</p><p>Then sign in with business code <b>{code}</b> and this email address.</p>",
+        escape_html(business_name), escape_html(&link));
+    mail_client().post("https://api.resend.com/emails").bearer_auth(key)
+        .json(&json!({"from": format!("TradeCore <{from}>"), "to": [email], "subject": "Your TradeCore account", "html": html}))
+        .send().await.is_ok_and(|r| r.status().is_success())
+}
+
 /// Always answers the same way, and as quickly, whether or not the address has an account.
 pub async fn forgot(
     State(db): State<Db>,

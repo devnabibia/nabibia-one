@@ -57,7 +57,7 @@ function signOut(){mpesaRun++;mpesaWaiting=checkoutBusy=false;stopPosCamera();po
 function loginView(){
   $('#app').innerHTML=`<div class="login-layout"><section class="login-hero" aria-label="TradeCore introduction"><div class="brand-lockup login-brand"><span class="brand-mark" aria-hidden="true">T</span><span class="brand-name"><strong>TradeCore</strong></span></div><h1>Know your stock.<span>Grow your business.</span></h1></section><div class="card login"><h3>Sign in</h3><form id="lf">
   <label>Business code<input id="lb" autocomplete="organization" autocapitalize="none" placeholder="leave blank for main"></label>
-  <label>Username<input id="lu" autocomplete="username" required></label>
+  <label>Email or username<input id="lu" autocomplete="username" required></label>
   <label>Password<input id="lp" type="password" autocomplete="current-password" required></label>
   <button class="pri">Sign in</button></form>
   <p><button type="button" class="sm" id="forgot-open">Forgot password?</button></p>
@@ -89,6 +89,10 @@ function appView(initialTab='pos'){
   $('#nav').innerHTML=tabs.filter(t=>rank[role]>=t[2]).map(t=>`<button data-t="${t[0]}">${t[1]}</button>`).join('');
   document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
   $('#out').onclick=()=>{api('/logout',{method:'POST'}).catch(()=>{});signOut()};
+  if(role==='admin'&&!biz)api('/me',{quiet:true}).then(me=>{
+    if(!me.platform_owner||$('#platform-link'))return;
+    const a=document.createElement('a');a.id='platform-link';a.href='/platform';a.textContent='Platform owner';$('#nav').append(a);
+  }).catch(()=>{});
   show(initialTab);
 }
 let currentTab,showSeq=0;
@@ -98,12 +102,18 @@ async function show(t){
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   const view=$('#view');view?.classList.add('switching');
   let error;
-  try{await tabs.find(x=>x[0]===t)[3]()}catch(e){error=e}
+  const draw=tabs.find(x=>x[0]===t)[3];
+  // fetch() throws TypeError when the server cannot be reached: wait a moment and try once more.
+  const offline=e=>e instanceof TypeError&&/fetch|network|load failed/i.test(e.message);
+  try{await draw()}catch(e){
+    error=e;
+    if(offline(e)&&seq===showSeq){await new Promise(r=>setTimeout(r,2500));try{if(seq===showSeq){await draw();error=null}}catch(again){error=again}}
+  }
   // A slower, older tab may have drawn over the one picked since: draw the picked one again.
   if(seq!==showSeq){if(t!==currentTab&&token)return show(currentTab);return}
   view?.classList.remove('switching');
   if(error&&token&&view){
-    view.innerHTML='<div class="card"><h3>This page did not load</h3><p class="mut">'+esc(error.message)+'</p><button class="sm" type="button" id="retry">Try again</button></div>';
+    view.innerHTML='<div class="card"><h3>This page did not load</h3><p class="mut">'+esc(offline(error)?'Cannot reach the server. Check your internet connection, then try again.':error.message)+'</p><button class="sm" type="button" id="retry">Try again</button></div>';
     $('#retry').onclick=()=>show(t);
   }
 }
