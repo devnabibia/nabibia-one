@@ -297,6 +297,9 @@ async fn main() -> anyhow::Result<()> {
         routers: Default::default(),
         build: business_router,
     });
+    // The main business shares the pool opened above. A second pool for it would double the
+    // connections, and hosted poolers cap them (Supabase session mode: 15 by default).
+    state.routers.write().await.insert("main".into(), business_router(main_db.clone(), "main"));
     let page = || async { axum::response::Html(security::INDEX_HTML) };
     let app = Router::new()
         .route("/", get(page))
