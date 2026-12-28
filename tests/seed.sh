@@ -11,4 +11,4 @@ s '{"payment_method":"cash","lines":[{"product_id":1,"qty":2}]}'
 s '{"customer_id":1,"payment_method":"card","discount_cents":50,"lines":[{"product_id":2,"qty":1},{"product_id":1,"qty":1}]}'
 s '{"payment_method":"cash","lines":[{"product_id":2,"qty":4}]}'
 curl -s -o /dev/null -H "$A" $J -d '{"lines":[{"product_id":2,"qty":1}]}' $B/sales/2/returns
-su postgres -c "psql -d erp -qAtc \"update sales set created_at='2026-12-10 10:00:00' where id=1; update sales set created_at='2026-12-12 23:59:59' where id=2; update sale_returns set created_at='2026-12-13 00:00:00' where id=1;\""
+psql "${DATABASE_URL:-postgres://erp:erp@localhost/erp}" -qAtc "set search_path=erp; update sales set created_at='2026-12-10 10:00:00' where id=1; update sales set created_at='2026-12-12 23:59:59' where id=2; update sale_returns set created_at='2026-12-13 00:00:00' where id=1;"

@@ -1,514 +1,3 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nabibia One</title>
-<style>
-:root{--bg:#F5F7FA;--card:#FFFFFF;--ink:#142D4E;--mut:#52677D;--line:#DCE3EC;--acc:#142D4E;--hi:#3B82F6;--bad:#c43e4b;--ok:#18845b;--lowbg:#fff3e0}
-@media(prefers-color-scheme:dark){:root{--bg:#0B1A30;--card:#142D4E;--ink:#F5F7FA;--mut:#A9B8C9;--line:#2C4A70;--acc:#2F6FDB;--hi:#3B82F6;--bad:#ff6b6b;--ok:#46c48f;--lowbg:#3a2f1c}}
-*{box-sizing:border-box}
-body{margin:0;font:15.5px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
-header{display:flex;gap:12px;align-items:center;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line);flex-wrap:wrap}
-header h1{font-size:19px;letter-spacing:.35px;margin:0 8px 0 0;color:var(--acc);font-weight:800}
-header{box-shadow:0 2px 12px #172b4508;position:sticky;top:0;z-index:5}
-nav button{font-weight:550}nav button:hover,.ghost:hover,.sm:hover{background:var(--bg)}
-.card,.stat{box-shadow:0 2px 10px #172b4508}
-main{max-width:1280px;padding:20px}
-table{display:block;overflow-x:auto;white-space:nowrap}
-nav{display:flex;gap:6px;flex-wrap:wrap;flex:1}
-nav button,.ghost{background:none;border:1px solid transparent;color:var(--ink);padding:6px 12px;border-radius:8px;cursor:pointer;font:inherit}
-nav button.on{background:var(--acc);color:#fff}
-.who{color:var(--mut);font-size:13px}
-main{padding:16px;max-width:1100px;margin:0 auto}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
-.card h3{margin:0 0 10px;font-size:15px}
-.split{display:grid;grid-template-columns:1fr 340px;gap:14px}
-@media(max-width:760px){.split{grid-template-columns:1fr}}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px}
-.tile{display:flex;flex-direction:column;gap:2px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;color:var(--ink);font:inherit}
-.tile:disabled{opacity:.45;cursor:not-allowed}
-.tile span{color:var(--acc);font-weight:600}.tile small{color:var(--mut)}
-input,select,button{font:inherit}
-input,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
-label{display:block;margin:8px 0;font-size:13px;color:var(--mut)}
-button.pri{width:100%;padding:11px;background:var(--acc);color:#fff;border:0;border-radius:10px;cursor:pointer;font-weight:600;margin-top:8px}
-button.sm{padding:4px 10px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink);cursor:pointer}
-.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
-.total{display:flex;justify-content:space-between;font-size:18px;margin:10px 0 4px}
-table{width:100%;border-collapse:collapse}
-th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
-th{color:var(--mut);font-weight:500;font-size:13px}
-tr.low td{background:var(--lowbg)}
-.num{text-align:right}.mut{color:var(--mut)}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
-.stat b{display:block;font-size:20px}.stat span{color:var(--mut);font-size:13px}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
-.rcpt{border:1px dashed var(--line);border-radius:10px;padding:10px;margin-top:10px;font-size:14px}
-#toasts{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;z-index:9}
-.toast{background:var(--ok);color:#fff;padding:9px 16px;border-radius:10px}.toast.bad{background:var(--bad)}
-.login-layout{min-height:100vh;max-width:1080px;margin:0 auto;padding:56px 28px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(300px,.8fr);gap:64px;align-items:center}.login-hero{padding:24px 0}.login-hero h1{font-size:clamp(42px,6vw,68px);line-height:1.04;letter-spacing:-2.5px;margin:0 0 22px;color:var(--ink);font-weight:800}.login-hero h1 span{display:block;color:var(--hi)}.login-hero p{max-width:470px;margin:0;color:var(--mut);font-size:18px;line-height:1.65}.login{width:100%;max-width:390px;margin:0 auto;padding:24px}.login h3{font-size:19px;margin-bottom:18px}.brand-footer{padding:18px 12px 24px;text-align:center;color:var(--mut);font-size:12px;letter-spacing:.25px}
-.login-brand{margin-bottom:30px;gap:13px}.login-brand .brand-mark{width:48px;height:48px;flex-basis:48px;border-radius:14px;font-size:25px}.login-brand .brand-name strong{font-size:21px;letter-spacing:1.6px}.login-brand .brand-name small{font-size:10px;letter-spacing:2px}.brand-lockup{display:flex;align-items:center;gap:10px;min-width:0}.brand-mark{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:11px;background:linear-gradient(145deg,#142D4E,#52677D);color:#fff;font-size:19px;font-weight:850;box-shadow:0 5px 14px #173b6626}.brand-name{display:flex;flex-direction:column;line-height:1.05;min-width:0}.brand-name strong{font-size:16px;letter-spacing:1.1px;font-weight:850;color:var(--ink)}.brand-name small{font-size:9px;letter-spacing:1.5px;color:var(--mut);font-weight:700;margin-top:5px}.login-hero .eyebrow{display:inline-flex;align-items:center;gap:8px;margin-bottom:18px;color:var(--acc);font-size:11px;font-weight:800;letter-spacing:2px}.login-hero .eyebrow:before{content:"";width:22px;height:2px;background:var(--acc);border-radius:2px}.login-hero h1{max-width:620px}.login-hero h1 span{margin-top:5px}.login-hero p{max-width:440px}.login{border-radius:18px;box-shadow:0 18px 55px #172b4512;padding:28px}.login h3{font-size:21px}.brand-footer b{color:var(--acc);font-weight:700}@media(max-width:720px){.login-layout{min-height:100vh;padding:34px 18px;grid-template-columns:1fr;gap:22px;align-content:center}.login-hero{padding:0}.login-hero h1{font-size:clamp(38px,11vw,54px);letter-spacing:-1.8px;margin-bottom:12px}.login-hero p{font-size:16px}.login{max-width:440px}}
-.bar{flex:1;background:var(--line);border-radius:6px;height:10px;min-width:60px}.bar i{display:block;height:100%;background:var(--acc);border-radius:6px}.bar i.neg{background:var(--bad)}
-.short{color:var(--bad)}.over{color:var(--acc)}.bal{color:var(--ok)}
-.qk{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.dt{width:92px;color:var(--mut);font-size:13px}
-@media print{body *{visibility:hidden}.rcpt,.rcpt *{visibility:visible}.rcpt{position:absolute;left:0;top:0;width:100%;border:0}.noprint{display:none!important}}
-
-/* Left-side navigation layout */
-@media(min-width:701px){
-  body{min-height:100vh}
-  header{
-    position:fixed;inset:0 auto 0 0;width:232px;height:100vh;
-    min-height:100vh;display:flex;flex-direction:column;align-items:stretch;
-    flex-wrap:nowrap;gap:14px;padding:22px 14px;
-    border-right:1px solid var(--line);border-bottom:0;box-shadow:2px 0 14px #172b4508;
-    overflow:hidden
-  }
-  header h1{font-size:18px;margin:0 0 8px;padding:0 8px}
-  #nav{display:flex;flex-direction:column;align-items:stretch;flex:1;min-height:0;overflow-y:auto;gap:5px}
-  #nav button{width:100%;text-align:left;padding:10px 12px;border-radius:8px}
-  header .who{margin-top:auto;padding:10px 8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
-  #out{width:100%;text-align:left;border:1px solid var(--line);padding:9px 12px}
-  main{margin-left:232px;width:calc(100% - 232px);max-width:none;padding:22px 24px}
-  .brand-footer{margin-left:232px}
-}
-@media(max-width:700px){
-  header{position:sticky;top:0;display:flex;flex-direction:column;align-items:stretch;gap:8px}
-  header h1{margin:0}
-  #nav{display:flex;flex-direction:row;overflow-x:auto;flex-wrap:nowrap;gap:5px}
-  #nav button{white-space:nowrap;flex:0 0 auto}
-  header .who{font-size:12px}
-}
-
-
-/* Cashier POS workspace */
-.pos-top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:12px}
-.pos-top h2{margin:0;font-size:22px}.pos-top p{margin:3px 0}
-.pos-branch{width:min(260px,45%)}
-.pos-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(360px,.9fr);gap:14px;align-items:start}
-.pos-products,.pos-checkout{min-width:0}
-.pos-search{display:flex;align-items:center;gap:10px}.pos-search input{flex:1;min-width:0}
-.pos-search span{white-space:nowrap;font-size:12px}
-.pos-checkout{position:sticky;top:16px}
-.pos-cart-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.pos-cart-head h3{margin:0 0 8px}
-.pos-line{padding:10px 0;border-bottom:1px solid var(--line)}
-.pos-line.just-added{animation:added .7s ease-out}@keyframes added{from{background:rgba(34,160,90,.28)}}
-.pos-line-name{display:flex;flex-direction:column;gap:2px}.pos-line-name small,.pos-held-row small{color:var(--mut);font-size:12px}
-.pos-line-controls{display:flex;align-items:center;gap:6px;margin-top:7px;flex-wrap:wrap}
-.pos-qty{width:58px!important;text-align:center;padding:5px!important}
-.pos-line-total{margin-left:auto;min-width:64px;text-align:right}
-.pos-remove{font-size:12px}
-.pos-empty{padding:12px 0}
-.pos-summary{margin:10px 0;padding:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.pos-summary label{margin:8px 0}
-.pos-total{font-size:21px;color:var(--acc)}
-#cash-box[hidden]{display:none}
-.pos-held{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
-.pos-held-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
-.pos-held-row span{display:flex;flex-direction:column}
-@media(max-width:980px){.pos-layout{grid-template-columns:1fr}.pos-checkout{position:static}}
-@media(max-width:700px){.pos-top{align-items:stretch;flex-direction:column}.pos-branch{width:100%}.pos-search{align-items:stretch;flex-direction:column}.pos-search span{white-space:normal}.pos-line-controls{gap:5px}}
-
-
-/* POS camera barcode scanner */
-.pos-camera{padding:10px 0 2px}
-.pos-camera video{display:block;width:100%;max-height:280px;object-fit:cover;background:#101827;border-radius:10px}
-.pos-camera .mut{font-size:12px}
-.pos-camera-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-@media(max-width:700px){.pos-camera video{max-height:220px}}
-
-/* Desktop app shell: keep navigation in a stable left rail. */
-#app{min-height:100vh;display:grid;grid-template-columns:248px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
-#app>header{grid-column:1;grid-row:1 / span 2;min-width:0;min-height:100vh;height:100vh;position:sticky;top:0;display:flex;flex-direction:column;align-items:stretch;gap:18px;padding:22px 15px;border:0;border-right:1px solid var(--line);border-radius:0;box-shadow:2px 0 14px #172b4508;z-index:10}
-#app .brand-lockup{flex:0 0 auto}
-#app nav{display:flex;flex:1 1 auto;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:5px;overflow-y:auto;min-height:0}
-#app nav button{width:100%;min-height:42px;text-align:left;padding:9px 12px;border-radius:9px}
-#app .who{margin-top:auto;padding:12px 4px 2px;border-top:1px solid var(--line)}
-#app #out{width:100%;min-height:42px;text-align:left;padding:9px 12px;border:1px solid var(--line);border-radius:9px}
-#app>main{grid-column:2;grid-row:1;width:100%;max-width:none;margin:0;padding:26px clamp(18px,3vw,42px)}
-#app>footer{grid-column:2;grid-row:2;padding:14px 24px;text-align:center;border-top:1px solid var(--line);color:var(--mut)}
-@media(max-width:760px){
-  #app{display:flex;flex-direction:column;min-height:100vh}
-  #app>header{position:sticky;top:0;width:100%;height:auto;min-height:0;padding:10px 12px;gap:9px;border-right:0;border-bottom:1px solid var(--line);box-shadow:0 2px 12px #172b4508}
-  #app nav{flex:0 0 auto;flex-direction:row;overflow-x:auto;overflow-y:hidden;gap:5px;padding-bottom:2px}
-  #app nav button{width:auto;min-height:38px;flex:0 0 auto;white-space:nowrap;padding:7px 11px}
-  #app .who{margin-top:0;padding:5px 2px 0;border-top:0}
-  #app #out{width:auto;min-height:36px;align-self:flex-end;padding:6px 11px}
-  #app>main{width:100%;padding:14px}
-  #app>footer{padding:12px}
-}
-/* Signed-out screens use the full width, not the app's sidebar grid. */
-#app>.login-layout,#app>.login{grid-column:1/-1;grid-row:1/-1}
-#app>.login-layout{width:100%}
-#app>.login{align-self:center;justify-self:center}
-.login .brand-footer{margin-left:0}
-#view{transition:opacity .15s}#view.switching{opacity:.45;pointer-events:none}
-body.loading::after{content:"";position:fixed;top:0;left:0;height:3px;width:40%;background:var(--hi);z-index:20;animation:load 1s ease-in-out infinite}
-@keyframes load{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
-button{transition:background .15s,opacity .15s,transform .05s}button:active{transform:scale(.98)}button.busy{opacity:.6;cursor:progress}
-.toast{animation:pop .18s ease-out}@keyframes pop{from{opacity:0;transform:translateY(8px)}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media(max-width:800px){#app header,#app header *{min-width:0}#app header{max-width:100vw;box-sizing:border-box}#app nav{max-width:100%;overflow-x:auto}}
-:focus-visible{outline:2px solid var(--hi);outline-offset:2px}.tile:not(:disabled):hover{border-color:var(--hi)}
-.login-brand{gap:18px}.login-brand .brand-mark{width:76px;height:76px;flex-basis:76px;border-radius:20px;font-size:42px}.login-brand .brand-name strong{font-size:clamp(34px,5.5vw,62px);letter-spacing:0;line-height:1.05}.login-hero h1{font-size:clamp(24px,3vw,34px);letter-spacing:-.8px}.roles{margin:0;display:grid;gap:12px}.roles div{border-left:3px solid var(--acc);padding-left:12px}.roles dt{font-weight:800;color:var(--ink)}.roles dd{margin:2px 0 0;color:var(--mut);font-size:14px;line-height:1.5}@media(max-width:720px){.login-brand{margin-bottom:14px;gap:12px}.login-brand .brand-mark{width:52px;height:52px;flex-basis:52px;font-size:30px}.login-hero h1{font-size:22px;margin-bottom:0}.login-hero{display:contents}.login-brand{margin-bottom:0}.roles{order:1}}
-</style></head>
-<body>
-<div id="app"></div><div id="toasts"></div>
-<script>
-const $=s=>document.querySelector(s), V=()=>$('#view');
-// Which business this tab is signed in to; blank means the main one.
-let biz=sessionStorage.getItem('b')??new URLSearchParams(location.search).get('b')??localStorage.getItem('b')??'';
-const realFetch=window.fetch.bind(window);
-window.fetch=(path,o={})=>realFetch(path,{...o,headers:{...o.headers,...(biz?{'x-business':biz}:{})}});
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money=c=>(c/100).toFixed(2), cents=v=>Math.round((parseFloat(v)||0)*100);
-const rank={cashier:1,manager:2,admin:3};
-let token=sessionStorage.getItem('t'), role=sessionStorage.getItem('r'), user=sessionStorage.getItem('u');
-let prods=[], stock={}, cart=[], poLines=[], custs=[], branchList=[], activeBranch=1, heldCarts=[], checkoutBusy=false, branchSwitchBusy=false;
-const heldCartKey=()=> 'nabibia_one_held_carts_'+(biz?biz+'_':'')+(user||'guest');
-function saveHeldCarts(){
-  try{sessionStorage.setItem(heldCartKey(),JSON.stringify(heldCarts));}
-  catch(e){toast('Could not save parked sale',1);}
-}
-function loadHeldCarts(){
-  try{
-    const parsed=JSON.parse(sessionStorage.getItem(heldCartKey())||'[]');
-    heldCarts=Array.isArray(parsed)?parsed.filter(h=>h&&Number.isSafeInteger(h.id)&&Number.isSafeInteger(h.branch_id)&&Array.isArray(h.lines)&&h.lines.every(l=>Number.isSafeInteger(l.id)&&Number.isSafeInteger(l.qty)&&l.qty>0)):[];
-  }catch(e){heldCarts=[];}
-}
-const isMgr=()=>rank[role]>=2;
-
-function toast(m,bad){const d=document.createElement('div');d.className='toast'+(bad?' bad':'');d.textContent=m;$('#toasts').append(d);setTimeout(()=>d.remove(),3500)}
-// A POST that got no clear answer keeps its key for 2 minutes, so pressing the button again cannot record it twice.
-const pending=new Map();
-let waiting=0;
-function busy(n){waiting+=n;document.body.classList.toggle('loading',waiting>0)}
-async function api(path,o={}){
-  const method=o.method||'GET',body=o.body?JSON.stringify(o.body):undefined,sig=method==='POST'?token+path+body:null;
-  let retry=sig&&pending.get(sig);
-  if(sig&&(!retry||Date.now()-retry.at>120000)){retry={at:Date.now(),key:Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')};pending.set(sig,retry)}
-  const btn=method!=='GET'&&document.activeElement?.closest?.('button');
-  if(btn){btn.disabled=true;btn.classList.add('busy')}
-  if(!o.quiet)busy(1);
-  let r,j;
-  try{
-  r=await fetch(path,{method,headers:{'content-type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(retry?{'Idempotency-Key':retry.key}:{})},body});
-  if(sig&&r.status<500)pending.delete(sig);
-  j=await r.json().catch(()=>({}));
-  }catch(e){throw new Error('No connection. Try again.')}
-  finally{if(!o.quiet)busy(-1);if(btn){btn.disabled=false;btn.classList.remove('busy')}}
-  if(r.status===401&&token){signOut();throw new Error('Session expired, please sign in')}
-  if(!r.ok)throw new Error(j.error||r.statusText);
-  return j;
-}
-async function loginRequest(body){
-  const r=await fetch('/login',{method:'POST',credentials:'same-origin',cache:'no-store',
-    headers:{'content-type':'application/json'},body:JSON.stringify(body)});
-  const j=await r.json().catch(()=>({}));
-  if(r.status===401)throw new Error('Username or password is incorrect');
-  if(!r.ok)throw new Error(j.error||r.statusText);
-  return j;
-}
-function signOut(){posCache=null;stockCache.clear();token=role=user=null;sessionStorage.clear();cart=[];loginView()}
-
-function loginView(){
-  $('#app').innerHTML=`<div class="login-layout"><section class="login-hero" aria-label="Nabibia One introduction"><div class="brand-lockup login-brand"><span class="brand-mark" aria-hidden="true">N</span><span class="brand-name"><strong>Nabibia One</strong></span></div><h1>Know your stock.<span>Grow your business.</span></h1></section><div class="card login"><h3>Sign in</h3><form id="lf">
-  <label>Business code<input id="lb" autocomplete="organization" autocapitalize="none" placeholder="leave blank for main"></label>
-  <label>Username<input id="lu" autocomplete="username" required></label>
-  <label>Password<input id="lp" type="password" autocomplete="current-password" required></label>
-  <button class="pri">Sign in</button></form>
-  <p><button type="button" class="sm" id="forgot-open">Forgot password?</button></p>
-  <form id="forgot-form" hidden><label>Email address<input id="forgot-email" type="email" autocomplete="email" required></label><button class="pri">Send reset link</button></form>
-  <p><button type="button" class="sm" id="ar">Admin password recovery</button></p>
-  <form id="arf" hidden><label>Recovery token<input id="art" type="password" autocomplete="off" required></label><label>New admin password<input id="arp" type="password" minlength="10" autocomplete="new-password" required></label><button class="pri">Reset admin password</button></form>
-  <p class="brand-footer">developed by <b>Nabibia Systems</b></p></div></div>`;
-  $('#forgot-open').onclick=()=>{$('#forgot-form').hidden=!$('#forgot-form').hidden};
-  $('#forgot-form').onsubmit=async e=>{e.preventDefault();const b=$('#forgot-form button');b.disabled=true;b.textContent='Sending...';try{const r=await fetch('/password/forgot',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:$('#forgot-email').value.trim()})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Could not send reset email');toast(j.message||'If that email belongs to an active account, a reset link has been sent.');$('#forgot-form').reset()}catch(x){toast(x.message,1)}finally{b.disabled=false;b.textContent='Send reset link'}};
-  $('#ar').onclick=()=>{$('#arf').hidden=!$('#arf').hidden};
-  $('#arf').onsubmit=async e=>{e.preventDefault();const b=$('#arf button');b.disabled=true;b.textContent='Resetting...';try{const r=await fetch('/admin/recovery',{method:'POST',headers:{'content-type':'application/json','x-admin-recovery-token':$('#art').value},body:JSON.stringify({password:$('#arp').value})});const j=await r.json().catch(()=>({}));if(r.status===401)throw new Error('Recovery is not enabled, or the token is wrong or already used');if(!r.ok)throw new Error(j.error||'Recovery failed');$('#arf').reset();$('#arf').hidden=true;toast('Admin password reset. Remove ADMIN_RECOVERY_TOKEN from Render now.')}catch(x){toast(x.message,1)}finally{b.disabled=false;b.textContent='Reset admin password'}};
-  const resetToken=new URLSearchParams(location.search).get('reset');
-  if(resetToken){$('#lf').hidden=true;$('#forgot-open').hidden=true;$('#forgot-form').hidden=true;$('#ar').hidden=true;$('#arf').hidden=true;const form=document.createElement('form');form.className='card';form.innerHTML='<h3>Choose a new password</h3><label>New password (10+)<input id="reset-password" type="password" minlength="10" required></label><button class="pri">Reset password</button>';$('#lf').insertAdjacentElement('afterend',form);form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button');b.disabled=true;b.textContent='Resetting...';try{const res=await fetch('/password/reset',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:resetToken,password:$('#reset-password').value})});const j=await res.json().catch(()=>({}));if(!res.ok)throw new Error(j.error||'Reset link is invalid or expired');history.replaceState({},'',location.pathname);toast('Password updated. Sign in.');form.remove();$('#lf').hidden=false;$('#forgot-open').hidden=false}catch(x){toast(x.message,1)}finally{b.disabled=false;b.textContent='Reset password'}}}
-  $('#lb').value=biz;
-  $('#lb').oninput=()=>{biz=$('#lb').value.trim().toLowerCase()};
-  $('#lu').focus();
-  $('#lf').onsubmit=async e=>{e.preventDefault();const u=$('#lu').value,p=$('#lp').value,b=$('#lf button');b.disabled=true;b.textContent='Signing in...';try{const r=await loginRequest({username:u.trim(),password:p});finishLogin(r,u.trim())}catch(x){toast(x.message,1)}finally{b.disabled=false;b.textContent='Sign in'}};
-}
-function finishLogin(r,u){
-  token=r.token;role=r.role;user=u;
-  sessionStorage.setItem('b',biz);localStorage.setItem('b',biz);sessionStorage.setItem('t',token);sessionStorage.setItem('r',role);sessionStorage.setItem('u',user);
-  appView('pos');
-}
-
-const tabs=[['dash','Overview',2,dash],['pos','POS',1,pos],['tx','Transactions',1,transactions],['till','Shifts',1,till],['stock','Stock',1,stockV],['branches','Branches',2,branchesV],['buy','Purchasing',2,buy],['expenses','Expenses',2,expensesV],['ret','Returns',2,ret],['contacts','Contacts',2,contacts],['users','Users',3,usersV],['audit','Audit',3,auditV],['acct','Account',1,acct],['reports','Reports',2,reportsV]];
-function appView(initialTab='pos'){
-  loadHeldCarts();
-  $('#app').innerHTML=`<header><div class="brand-lockup"><span class="brand-mark" aria-hidden="true">N</span><span class="brand-name"><strong>Nabibia One</strong></span></div><nav id="nav" aria-label="Main navigation"></nav><span class="who">${esc(user)} · ${esc(role)}</span><button class="ghost" id="out" type="button">Sign out</button></header><main id="view"></main><footer class="brand-footer">developed by <b>Nabibia Systems</b></footer>`;
-  $('#nav').innerHTML=tabs.filter(t=>rank[role]>=t[2]).map(t=>`<button data-t="${t[0]}">${t[1]}</button>`).join('');
-  document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
-  $('#out').onclick=()=>{api('/logout',{method:'POST'}).catch(()=>{});signOut()};
-  show(initialTab);
-}
-async function show(t){
-  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
-  const view=$('#view');view?.classList.add('switching');
-  try{await tabs.find(x=>x[0]===t)[3]()}catch(e){toast(e.message,1)}finally{view?.classList.remove('switching')}
-}
-
-/* ---------- POS ---------- */
-// Kept between visits so the POS opens at once; refreshed in the background each time. Cleared on sign out.
-let posCache=null,posLoad=0,stockSeq=0;
-const byId=new Map(),byCode=new Map(),stockCache=new Map(),GRID_MAX=60;
-function setProducts(list){prods=list;byId.clear();byCode.clear();for(const p of list){if(p.active){byCode.set(p.sku.toLowerCase(),p);if(p.barcode)byCode.set(p.barcode.toLowerCase(),p)}p.find=(p.name+' '+p.sku+' '+(p.barcode||'')).toLowerCase();byId.set(p.id,p)}}
-function setStock(branch,rows){stockSeq++;const map=Object.fromEntries(rows.map(i=>[i.product_id,i.on_hand]));stockCache.set(branch,map);if(branch===activeBranch)stock=map}
-async function fetchPos(quiet){
-  const get=path=>api(path,{quiet});
-  const branch=activeBranch,seq=stockSeq;
-  // Stock is requested alongside everything else, on the assumption that the branch has not changed.
-  const [p,branches,cu,tl,mine,inv]=await Promise.all([get('/products'),get('/branches'),get('/customers'),get('/till/current').catch(()=>({open:false})),get('/me'),get('/branches/'+branch+'/stock').catch(()=>null)]);
-  let list=branches.filter(b=>b.active);
-  // First load after sign-in starts at the user's default branch.
-  const want=!posCache&&mine.branch_id?mine.branch_id:activeBranch;
-  const use=list.some(b=>b.id===want)?want:list[0]?.id||1;
-  let rows=use===branch?inv:null;
-  if(!rows)rows=await get('/branches/'+use+'/stock');
-  setProducts(p);custs=cu;branchList=list;activeBranch=use;
-  // A sale or branch switch made meanwhile is newer than what was just fetched.
-  if(seq===stockSeq)setStock(use,rows);
-  posCache={token,till:tl};
-}
-const tillText=tl=>tl.open?'Till open since '+esc(tl.session.opened_at)+' (UTC)':'No open till (Shifts tab)';
-const customerOptions=()=>'<option value="">Walk-in customer</option>'+custs.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
-async function pos(){
-  const load=++posLoad,cached=posCache?.token===token;
-  if(!cached){posCache=null;await fetchPos()}
-  else if(!branchList.some(b=>b.id===activeBranch))activeBranch=branchList[0]?.id||1;
-  if(load!==posLoad||!$('#nav button.on[data-t="pos"]'))return;
-  stock=stockCache.get(activeBranch)||{};
-  const tl=posCache.till;
-  drawPos(tl);
-  if(cached)fetchPos(true).then(()=>{
-    if(load!==posLoad||!$('#grid'))return;
-    $('#tillbar').innerHTML=tillText(posCache.till);
-    const picked=$('#cust').value;$('#cust').innerHTML=customerOptions();$('#cust').value=picked;
-    drawGrid();drawCart();drawHeldCarts();
-  }).catch(e=>toast(e.message,1));
-}
-function drawPos(tl){
-  V().innerHTML=
-    '<div class="pos-top"><div><h2>Point of Sale</h2><p class="mut" id="tillbar">'+
-    tillText(tl)+
-    '</p></div><label class="pos-branch">Sales branch<select id="pos-branch">'+
-    branchList.map(b=>'<option value="'+b.id+'" '+(b.id===activeBranch?'selected':'')+'>'+esc(b.name)+'</option>').join('')+
-    '</select></label></div>'+
-    '<div class="pos-layout"><section class="pos-products card"><div class="pos-search"><input id="q" placeholder="Search or scan" autocomplete="off"></div><div id="grid" class="grid"></div></section>'+
-    '<section class="pos-checkout card"><div class="pos-cart-head"><h3>Sale</h3><div><button class="sm" id="hold-cart" type="button">Park</button> <button class="sm" id="clear-cart" type="button">Clear</button></div></div>'+
-    '<div id="cart"></div><div class="pos-summary"><div class="row"><span>Subtotal</span><b id="subtotal">0.00</b></div>'+
-    '<label>Discount<input id="disc" type="number" min="0" step="0.01" value="0"></label>'+
-    '<div class="row"><span>Total due</span><b class="pos-total" id="tot">0.00</b></div></div>'+
-    '<label>Customer<select id="cust">'+customerOptions()+'</select></label>'+
-    '<label>Payment method<select id="pay"><option value="cash">Cash</option><option value="mobile">Mobile money</option><option value="card">Card</option>'+'<option value="credit">Credit sale</option>'+'</select></label>'+
-    '<div id="cash-box"><label>Cash received<input id="cash-received" type="number" min="0" step="0.01" placeholder="Received"></label><div class="row"><span>Change due</span><b id="change-due">0.00</b></div></div>'+
-    '<button class="pri" id="chg" type="button">Charge</button><div id="rcpt"></div>'+
-    '<div class="pos-held"><div class="pos-cart-head"><h3>Parked sales</h3><span class="mut" id="held-count">0</span></div><div id="held-list"></div></div></section></div>';
-  $('#pos-branch').onchange=async()=>{
-    const select=$('#pos-branch'),nextBranch=+select.value,previousBranch=activeBranch;
-    if(checkoutBusy||branchSwitchBusy){select.value=String(previousBranch);toast('Please wait',1);return}
-    if(nextBranch===previousBranch)return;
-    if(cart.length&&!confirm('Changing branches will clear the current sale. Park it first if you want to keep it. Continue?')){
-      select.value=String(previousBranch);return;
-    }
-    branchSwitchBusy=true;select.disabled=true;
-    try{
-      const rows=await api('/branches/'+nextBranch+'/stock');
-      activeBranch=nextBranch;setStock(nextBranch,rows);
-      if(cart.length){cart=[];$('#disc').value='0';$('#cash-received').value='';}
-      drawGrid();drawCart();
-    }catch(e){select.value=String(previousBranch);toast(e.message,1)}
-    finally{branchSwitchBusy=false;if($('#pos-branch'))select.disabled=false}
-  };
-  $('#q').oninput=()=>{clearTimeout(gridTimer);gridTimer=setTimeout(drawGrid,100)};
-  $('#grid').onclick=e=>{const tile=e.target.closest('[data-id]');if(tile)addToCart(+tile.dataset.id)};
-  $('#q').onkeydown=e=>{
-    if(e.key!=='Enter')return;
-    e.preventDefault();clearTimeout(gridTimer);
-    const value=e.target.value.trim();if(!value)return;
-    if(scanCode(value)){e.target.value='';if($('#grid').dataset.q)drawGrid()}
-    else{e.target.select();drawGrid()}
-  };
-  $('#disc').oninput=drawCart;
-  $('#cash-received').oninput=drawCashChange;
-  $('#pay').onchange=()=>{$('#cash-box').hidden=$('#pay').value!=='cash';drawCashChange()};
-  $('#hold-cart').onclick=holdCart;
-  $('#clear-cart').onclick=()=>{if(!cart.length)return;cart=[];$('#disc').value='0';drawCart();$('#q').focus()};
-  $('#chg').onclick=charge;
-  drawGrid();drawCart();drawHeldCarts();$('#q').focus();
-}
-function drawGrid(){
-  if(!$('#grid'))return;
-  const q=$('#q').value.toLowerCase(),shown=[];let more=false;
-  $('#grid').dataset.q=q;
-  for(const p of prods){
-    if(!p.active||!p.find.includes(q))continue;
-    if(shown.length===GRID_MAX){more=true;break}
-    shown.push(p);
-  }
-  $('#grid').innerHTML=shown.map(p=>
-    '<button class="tile" type="button" data-id="'+p.id+'" '+((stock[p.id]||0)>0?'':'disabled')+'><b>'+esc(p.name)+'</b><span>'+money(p.price_cents)+'</span><small>'+esc(p.sku)+' · '+(stock[p.id]||0)+' in stock</small></button>'
-  ).join('')+(more?'<p class="mut">Search to see more</p>':shown.length?'':'<p class="mut">No products</p>');
-}
-// Adds the product for a scanned or typed code. A name works when it matches exactly one product.
-function scanCode(value){
-  const lower=value.toLowerCase();
-  let hit=byCode.get(lower);
-  if(!hit&&!/^\d{8,}$/.test(value)){const found=prods.filter(p=>p.active&&p.find.includes(lower));if(found.length===1)hit=found[0]}
-  if(!hit){toast('No product matches '+value,1);beep(false);return false}
-  const added=addToCart(hit.id);beep(added);return added;
-}
-let gridTimer,audio;
-function beep(ok){
-  try{
-    audio=audio||new AudioContext();audio.resume();
-    const o=audio.createOscillator(),g=audio.createGain();
-    o.frequency.value=ok?1200:220;g.gain.value=0.08;o.connect(g).connect(audio.destination);
-    o.start();o.stop(audio.currentTime+(ok?0.07:0.25));
-  }catch(e){}
-}
-// Keeps scans working when the search box does not have focus. A scanner types much faster than a person.
-let burst={text:'',at:0,field:null,before:''};
-document.addEventListener('keydown',e=>{
-  const q=$('#q');
-  if(!q||!$('#grid')||e.ctrlKey||e.metaKey||e.altKey||e.target===q)return;
-  const t=e.target,fast=e.timeStamp-burst.at<50;
-  if(e.key.length===1){
-    if(!t.matches('input,textarea')){if(e.key!==' ')q.focus();return}
-    if(!fast||burst.field!==t)burst={text:'',at:0,field:t,before:t.value};
-    burst.text+=e.key;burst.at=e.timeStamp;
-  }else if(e.key==='Enter'&&fast&&burst.field===t&&burst.text.length>=4){
-    e.preventDefault();
-    t.value=burst.before;t.dispatchEvent(new Event('input'));
-    scanCode(burst.text);burst.text='';q.focus();
-  }
-},true);
-function addToCart(id){
-  if(branchSwitchBusy||checkoutBusy){toast('Please wait, then scan again',1);return false}
-  const product=prods.find(p=>p.id===id);if(!product)return;
-  const line=cart.find(x=>x.id===id),next=(line?line.qty:0)+1;
-  if(next>(stock[id]||0)){toast('Not enough stock for '+product.name,1);return false}
-  if(line)line.qty=next;else cart.push({id:id,qty:1});
-  drawCart();
-  const row=$('#cart [data-qty="'+id+'"]')?.closest('.pos-line');
-  if(row){row.classList.add('just-added');row.scrollIntoView({block:'nearest'})}
-  return true;
-}
-function setCartQty(id,value){
-  if(branchSwitchBusy||checkoutBusy)return toast('Please wait',1);
-  const line=cart.find(x=>x.id===id);if(!line)return;
-  const qty=Math.floor(Number(value));
-  if(!Number.isFinite(qty)||qty<=0){cart=cart.filter(x=>x.id!==id);drawCart();return}
-  if(qty>(stock[id]||0)){toast('Only '+(stock[id]||0)+' available in this branch',1);drawCart();return}
-  line.qty=qty;drawCart();
-}
-function cartTotals(){
-  const products=Object.fromEntries(cart.map(l=>[l.id,byId.get(l.id)]));
-  const subtotal=cart.reduce((sum,line)=>sum+(products[line.id]?.price_cents||0)*line.qty,0);
-  const discount=cents($('#disc')?.value||0);
-  return {products:products,subtotal:subtotal,discount:discount,total:Math.max(0,subtotal-discount)};
-}
-function drawCart(){
-  if(!$('#cart'))return;
-  const totals=cartTotals();
-  $('#cart').innerHTML=cart.map(line=>{
-    const p=totals.products[line.id];if(!p)return '';
-    return '<div class="pos-line"><div class="pos-line-name"><b>'+esc(p.name)+'</b><small>'+esc(p.sku)+' · '+money(p.price_cents)+' each</small></div>'+
-      '<div class="pos-line-controls"><button class="sm" type="button" data-minus="'+line.id+'" aria-label="Decrease quantity">−</button>'+
-      '<input class="pos-qty" type="number" min="1" max="'+(stock[line.id]||0)+'" step="1" value="'+line.qty+'" data-qty="'+line.id+'" aria-label="Quantity for '+esc(p.name)+'">'+
-      '<button class="sm" type="button" data-plus="'+line.id+'" aria-label="Increase quantity">+</button>'+
-      '<b class="pos-line-total">'+money(p.price_cents*line.qty)+'</b><button class="sm pos-remove" type="button" data-remove="'+line.id+'">Remove</button></div></div>';
-  }).join('')||'<p class="mut pos-empty">Cart is empty</p>';
-  $('#subtotal').textContent=money(totals.subtotal);
-  $('#tot').textContent=money(totals.total);
-  document.querySelectorAll('[data-plus]').forEach(b=>b.onclick=()=>addToCart(+b.dataset.plus));
-  document.querySelectorAll('[data-minus]').forEach(b=>b.onclick=()=>setCartQty(+b.dataset.minus,(cart.find(x=>x.id===+b.dataset.minus)?.qty||1)-1));
-  document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{cart=cart.filter(x=>x.id!==+b.dataset.remove);drawCart()});
-  document.querySelectorAll('[data-qty]').forEach(input=>input.onchange=()=>setCartQty(+input.dataset.qty,input.value));
-  drawCashChange();
-}
-function drawCashChange(){
-  if(!$('#change-due'))return;
-  const total=cartTotals().total,received=cents($('#cash-received')?.value||0);
-  $('#change-due').textContent=money(Math.max(0,received-total));
-}
-function holdCart(){
-  if(branchSwitchBusy)return toast('Please wait',1);
-  if(!cart.length)return toast('Cart is empty',1);
-  const id=Date.now();
-  heldCarts.push({id:id,branch_id:activeBranch,lines:cart.map(x=>({id:x.id,qty:x.qty})),customer_id:$('#cust').value,discount:$('#disc').value,payment:$('#pay').value});
-  saveHeldCarts();cart=[];$('#disc').value='0';$('#cash-received').value='';drawCart();drawHeldCarts();toast('Sale parked');
-}
-function drawHeldCarts(){
-  if(!$('#held-list'))return;
-  $('#held-count').textContent=String(heldCarts.length);
-  $('#held-list').innerHTML=heldCarts.map((held,index)=>{
-    const total=held.lines.reduce((sum,line)=>sum+(prods.find(p=>p.id===line.id)?.price_cents||0)*line.qty,0)-cents(held.discount||0);
-    return '<div class="pos-held-row"><span><b>Parked sale '+(index+1)+'</b><small>'+held.lines.length+' product line(s) · '+money(Math.max(0,total))+'</small></span>'+
-      '<button class="sm" type="button" data-resume="'+held.id+'">Resume</button></div>';
-  }).join('')||'<p class="mut">No parked sales.</p>';
-  document.querySelectorAll('[data-resume]').forEach(b=>b.onclick=async()=>{
-    if(checkoutBusy||branchSwitchBusy){toast('Please wait',1);return}
-    if(cart.length&&!confirm('Replace the current sale with this parked sale? Park the current sale first to keep it.'))return;
-    const held=heldCarts.find(x=>x.id===+b.dataset.resume);if(!held)return;
-    const branch=$('#pos-branch'),previousBranch=activeBranch;
-    branchSwitchBusy=true;if(branch)branch.disabled=true;
-    let inventory;
-    try{inventory=await api('/branches/'+held.branch_id+'/stock');}
-    catch(e){if(branch)branch.value=String(previousBranch);toast(e.message,1);return}
-    finally{branchSwitchBusy=false;if(branch)branch.disabled=false}
-    activeBranch=held.branch_id;setStock(activeBranch,inventory);
-    if(branch)branch.value=String(activeBranch);
-    const rows=held.lines.filter(line=>prods.some(p=>p.id===line.id)).map(line=>({id:line.id,qty:Math.min(line.qty,stock[line.id]||0)})).filter(line=>line.qty>0);
-    cart=rows;$('#cust').value=held.customer_id||'';$('#disc').value=held.discount||'0';$('#pay').value=held.payment||'cash';
-    $('#cash-box').hidden=$('#pay').value!=='cash';$('#cash-received').value='';
-    heldCarts=heldCarts.filter(x=>x.id!==held.id);saveHeldCarts();drawCart();drawHeldCarts();
-    if(rows.length!==held.lines.length)toast('Unavailable items removed',1);
-  });
-}
-async function charge(){
-  if(checkoutBusy||branchSwitchBusy)return;
-  if(!cart.length)return toast('Cart is empty',1);
-  const totals=cartTotals();
-  if(totals.discount<0||totals.discount>totals.subtotal)return toast('Discount is too high',1);
-  if($('#pay').value==='cash'&&cents($('#cash-received').value||0)<totals.total)return toast('Not enough cash',1);
-  if($('#pay').value==='credit'&&!$('#cust').value)return toast('Choose a customer',1);
-  const button=$('#chg');checkoutBusy=true;button.disabled=true;button.textContent='Saving…';
-  try{
-    const receipt=await api('/sales',{method:'POST',body:{
-      customer_id:$('#cust').value?+$('#cust').value:null,
-      branch_id:activeBranch,payment_method:$('#pay').value,discount_cents:totals.discount,
-      lines:cart.map(line=>({product_id:line.id,qty:line.qty}))
-    }});
-    if(receipt.replayed)toast('Already saved: receipt #'+receipt.id+'. No second sale was made.');
-    const productNames=Object.fromEntries(prods.map(p=>[p.id,p.name]));
-    const cashReceived=$('#pay').value==='cash'?cents($('#cash-received').value||0):totals.total;
-    const change=Math.max(0,cashReceived-receipt.total_cents);
-    cart=[];$('#disc').value='0';$('#cash-received').value='';
-    if(!receipt.replayed)for(const line of receipt.lines)stock[line.product_id]=Math.max(0,(stock[line.product_id]||0)-line.qty);
-    stockSeq++;
-    drawCart();$('#q').value='';drawGrid();$('#q').focus();
-    $('#rcpt').innerHTML='<div class="rcpt"><h3>Nabibia One · Receipt #'+receipt.id+'</h3>'+
-      '<p class="mut">'+esc(receipt.created_at)+' · '+esc(receipt.payment_method)+'</p>'+
-      receipt.lines.map(line=>'<div class="row"><span>'+esc(productNames[line.product_id]||('Product '+line.product_id))+' × '+line.qty+'</span><b>'+money(line.qty*line.unit_price_cents)+'</b></div>').join('')+
-      '<div class="row"><span>Subtotal</span><b>'+money(receipt.subtotal_cents)+'</b></div>'+
-      '<div class="row"><span>Discount</span><b>−'+money(receipt.discount_cents)+'</b></div>'+
-      '<div class="total"><span>'+(receipt.payment_method==='credit'?'Amount due':'Total paid')+'</span><b>'+money(receipt.total_cents)+'</b></div>'+
-      (receipt.payment_method==='cash'?'<div class="row"><span>Cash received</span><b>'+money(cashReceived)+'</b></div><div class="row"><span>Change</span><b>'+money(change)+'</b></div>':'')+
-      '<button class="sm noprint" id="prt" type="button">Print receipt</button></div>';
-    $('#prt').onclick=()=>window.print();toast('Sale saved');
-    const soldAt=activeBranch,seq=stockSeq;
-    api('/branches/'+soldAt+'/stock',{quiet:true}).then(rows=>{if(seq===stockSeq){setStock(soldAt,rows);drawGrid()}}).catch(()=>{});
-  }catch(e){toast(e.message,1)}
-  finally{checkoutBusy=false;if($('#chg')){ $('#chg').disabled=false;$('#chg').textContent='Charge';}}
-}
-
 /* ---------- Stock ---------- */
 async function stockV(){
   const [branches,pr,movements]=await Promise.all([api('/branches'),isMgr()?api('/products'):Promise.resolve([]),isMgr()?api('/inventory/movements'):Promise.resolve([])]);
@@ -852,11 +341,28 @@ async function supplierBillDetail(id){
   if($('#bill-payment'))$('#bill-payment').onsubmit=async e=>{e.preventDefault();const amount=cents($('#bill-pay-amount').value);if(!Number.isSafeInteger(amount)||amount<=0)return toast('Invalid amount',1);const b=e.submitter;b.disabled=true;try{await api('/supplier-bills/'+id+'/payments',{method:'POST',body:{amount_cents:amount,payment_method:$('#bill-pay-method').value,reference:$('#bill-pay-reference').value||null}});toast('Payment recorded');await supplierBillsV();await supplierBillDetail(id)}catch(x){toast(x.message,1);b.disabled=false}};
 }
 
+async function mpesaCard(){
+  const rows=await api('/mpesa/payments',{quiet:true});
+  if(!rows.length||!$('#rep')||$('#mpesa-card'))return;
+  const card=document.createElement('div');card.className='card';card.id='mpesa-card';
+  card.innerHTML='<h3>M-Pesa prompts</h3><p class="mut">Last 100, Nairobi time. Highlighted rows need checking.</p><table><tr><th>Time</th><th>Phone</th><th class="num">Amount</th><th>Status</th><th>Sale</th><th>M-Pesa code</th></tr>'+
+    rows.map(x=>'<tr class="'+(x.status==='pending'||(x.status==='paid'&&!x.sale_id)?'low':'')+'"><td>'+esc(x.created_at)+'</td><td>'+esc(x.phone)+'</td><td class="num">'+money(x.amount_cents)+'</td><td>'+esc(x.status)+
+      (x.status==='pending'?' <button class="sm" type="button" data-mp="'+esc(x.id)+'">Check</button>':'')+'</td><td>'+(x.sale_id?'#'+x.sale_id:x.status==='paid'?'<input type="number" min="1" placeholder="Sale no." aria-label="Sale number" style="width:100px"> <button class="sm" type="button" data-match="'+esc(x.id)+'">Match</button>':'none')+'</td><td>'+esc(x.receipt||'')+'</td></tr>').join('')+'</table>';
+  V().append(card);
+  card.querySelectorAll('[data-match]').forEach(b=>b.onclick=async()=>{
+    const sale=+b.previousElementSibling.value;if(!sale)return toast('Enter the sale number',1);
+    try{await api('/mpesa/link/'+encodeURIComponent(b.dataset.match),{method:'POST',body:{sale_id:sale}});toast('Payment matched');card.remove();await mpesaCard()}catch(e){toast(e.message,1)}
+  });
+  card.querySelectorAll('[data-mp]').forEach(b=>b.onclick=async()=>{
+    try{await api('/mpesa/status/'+encodeURIComponent(b.dataset.mp));card.remove();await mpesaCard()}catch(e){toast(e.message,1)}
+  });
+}
 async function reportsV(){
   branchList=(await api('/branches')).filter(b=>b.active);
   V().innerHTML=`<div class="card"><div class="qk"><button class="sm" id="ledger-toggle" type="button">Open accounting</button></div><div class="cols"><label>Branch<select id="report-branch"><option value="">All branches</option>${branchList.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select></label><label>From<input type="date" id="rf"></label><label>To<input type="date" id="rt"></label></div>
    <div class="qk"><button class="sm" data-k="0">Today</button><button class="sm" data-k="6">Last 7 days</button><button class="sm" data-k="29">Last 30 days</button><button class="sm" data-k="m">This month</button>
    <button class="sm" id="dls">Download sales CSV</button><button class="sm" id="dli">Download inventory CSV</button></div></div><div id="rep"></div><div id="ledger-panel" hidden></div>`;
+  mpesaCard().catch(e=>toast(e.message,1));
   $('#ledger-toggle').onclick=()=>{const panel=$('#ledger-panel');panel.hidden=!panel.hidden;if(!panel.hidden){panel.scrollIntoView({behavior:'smooth',block:'start'});loadLedger()}};
   const load=async()=>{
     try{
@@ -1010,7 +516,6 @@ async function ownerView(){
   document.querySelectorAll('[data-code]').forEach(b=>b.onclick=async()=>{const on=b.dataset.on==='1';if(on&&!b.dataset.sure){b.dataset.sure=1;b.textContent='Click again to deactivate';return}try{await ownerApi('clients/'+b.dataset.code+(on?'/deactivate':'/activate'),{});ownerView()}catch(x){toast(x.message,1)}});
   $('#oo').onclick=async()=>{try{await ownerApi('logout',{})}catch(e){}ownerToken=null;sessionStorage.removeItem('ot');ownerLogin()};
 }
-location.pathname==='/platform'?(ownerToken?ownerView():ownerLogin()):token?appView():loginView();
 
 // POS camera barcode scanner
 let posCameraStream=null,posCameraFrame=0,posCameraBusy=false;
@@ -1078,9 +583,19 @@ function installPosCamera(){
   search.insertAdjacentElement('afterend',panel);
   $('#pos-camera-toggle').onclick=()=>{if(posCameraStream){stopPosCamera();$('#pos-camera-status').textContent='Camera is off.';}else startPosCamera();};
 }
-const posBeforeCamera=pos;
-pos=async function(){stopPosCamera();await posBeforeCamera();installPosCamera();};
-const showBeforeCamera=show;
-show=async function(tab){if(tab!=='pos')stopPosCamera();return showBeforeCamera(tab);};
-
-</script></body></html>
+// Long product and supplier lists get a filter box.
+function searchable(sel){
+  if(!sel||sel.dataset.filtered||sel.options.length<9)return;
+  sel.dataset.filtered='1';
+  const all=[...sel.options],box=document.createElement('input');
+  box.type='search';box.placeholder='Type to filter';box.setAttribute('aria-label','Filter choices');
+  box.onkeydown=e=>{if(e.key==='Enter')e.preventDefault()};
+  box.oninput=()=>{
+    const q=box.value.trim().toLowerCase(),keep=sel.value,hits=all.filter(o=>o.text.toLowerCase().includes(q));
+    sel.replaceChildren(...(hits.length?hits:all));
+    if([...sel.options].some(o=>o.value===keep))sel.value=keep;else sel.dispatchEvent(new Event('change'));
+  };
+  sel.before(box);
+}
+new MutationObserver(()=>['a1','e1','o1','o2','btp'].forEach(id=>searchable(document.getElementById(id)))).observe($('#app'),{childList:true,subtree:true});
+location.pathname==='/platform'?(ownerToken?ownerView():ownerLogin()):token?appView(startTab()):loginView();

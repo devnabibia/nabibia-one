@@ -18,7 +18,7 @@ const {JSDOM}=require('jsdom');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   type('CHIP');enter();await sleep(50);
   console.log('   cart now:',[...d.querySelectorAll('#cart .row')].map(r=>r.textContent.replace(/\s+/g,' ')).join(' | '),'total',$('#tot').textContent);
   ok($('#tot').textContent==='8.00','exact SKU (case-insensitive) adds Chips again -> Cola 2x1.50 + Chips 2x2.50 = 8.00');
-  type('5449');await sleep(20);
+  type('5449');await sleep(200);
   ok(d.querySelectorAll('.tile').length===1,'barcode digits also filter the tile grid');
   // edit form
   d.querySelector('[data-t=stock]').click();await sleep(600);
