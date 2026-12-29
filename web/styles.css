@@ -156,3 +156,11 @@ button{transition:background .15s,opacity .15s,transform .05s}button:active{tran
 .login-layout .login-hero h1{max-width:620px}
 .login-layout .login-intro{max-width:500px;margin:0;color:#D5E9E7;font-size:clamp(15px,1.35vw,18px);line-height:1.65}
 @media(max-width:820px){.login-layout .login-hero{padding:28px 22px 26px;gap:14px}.login-layout .login-intro{font-size:14px;line-height:1.5}}
+
+/* Give the sign-in form more room and visual weight. */
+.login-layout>.login{width:calc(100% - 40px);max-width:560px;padding:44px}
+.login-layout>.login h3{font-size:24px;margin-bottom:22px}
+.login-layout>.login label{font-size:14px;margin:12px 0}
+.login-layout>.login input{padding:12px 13px;font-size:16px}
+.login-layout>.login button.pri{padding:13px;font-size:16px}
+@media(max-width:820px){.login-layout>.login{width:calc(100% - 36px);max-width:560px;padding:28px}}
