@@ -63,7 +63,7 @@ async function loginRequest(body){
 function signOut(){mpesaRun++;mpesaWaiting=checkoutBusy=false;stopPosCamera();posCache=null;stockCache.clear();token=role=user=null;sessionStorage.clear();cart=[];loginView()}
 
 function loginView(){
-  $('#app').innerHTML=`<div class="login-layout"><section class="login-hero" aria-label="TradeCore introduction"><div class="brand-lockup login-brand"><span class="brand-mark" aria-hidden="true">T</span><span class="brand-name"><strong>TradeCore</strong></span></div><h1>Know your stock.<span>Grow your business.</span></h1></section><div class="card login"><h3>Sign in</h3><form id="lf">
+  $('#app').innerHTML=`<div class="login-layout"><section class="login-hero" aria-label="TradeCore introduction"><div class="brand-lockup login-brand"><span class="brand-mark" aria-hidden="true">T</span><span class="brand-name"><strong>TradeCore</strong></span></div><h1>Know your stock.<span>Grow your business.</span></h1><p class="login-intro">Manage sales, stock, branches and business performance — all in one clear workspace.</p></section><div class="card login"><h3>Sign in</h3><form id="lf">
   <label>Email or username<input id="lu" autocapitalize="none" autocomplete="username" required></label>
   <label>Password<input id="lp" type="password" autocomplete="current-password" required></label>
   <button class="pri">Sign in</button></form>
