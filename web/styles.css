@@ -129,3 +129,17 @@ button{transition:background .15s,opacity .15s,transform .05s}button:active{tran
 .login-layout .login-hero h1 span{color:#9FE0D8}
 .login-layout>.login{align-self:center;justify-self:center;width:calc(100% - 48px);max-width:460px;margin:32px 0;padding:36px}
 @media(max-width:820px){#app>.login-layout{grid-template-columns:1fr;grid-template-rows:auto 1fr}.login-layout .login-hero{gap:14px;padding:32px 22px}.login-layout .login-brand{gap:12px}.login-layout .login-brand .brand-mark{width:52px;height:52px;flex-basis:52px;border-radius:14px;font-size:30px}.login-layout .login-brand .brand-name strong{font-size:40px}.login-layout .login-hero h1{font-size:clamp(34px,9vw,52px);letter-spacing:-1px}.login-layout>.login{align-self:start;margin:22px 0;padding:24px}}
+
+/* Platform owner page: same shell as the app, wide content. */
+.owner .stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.owner .card{margin:0}.owner>section.card{margin-bottom:14px;scroll-margin-top:14px}
+.owner-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.owner-head h3{margin:0}.owner-head input{max-width:340px}
+.owner-table{overflow-x:auto;margin-top:10px}.owner-table table{display:table;overflow:visible}
+.pill{display:inline-block;padding:1px 10px;border-radius:99px;font-size:12px;border:1px solid currentColor}.pill.active{color:var(--ok)}.pill.expired{color:var(--bad);background:var(--lowbg)}.pill.deactivated{color:var(--mut)}
+.owner-lower{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:14px;align-items:start}
+.owner-forms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;scroll-margin-top:14px}.owner-forms form{display:flex;flex-direction:column}.owner-forms button.pri{margin-top:auto}
+.owner-wide{grid-column:1/-1}.owner-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px}
+.owner-log{scroll-margin-top:14px}.owner-log ul{list-style:none;margin:0;padding:0;max-height:640px;overflow-y:auto}.owner-log li{padding:8px 0;border-bottom:1px solid var(--line)}.owner-log small{display:block;color:var(--mut)}
+@media(max-width:1100px){.owner-lower{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.owner .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.owner-forms{grid-template-columns:minmax(0,1fr)}#app>main.owner{scroll-margin-top:0}.owner>section,.owner-forms,.owner-log{scroll-margin-top:150px}}
+#app>header .brand-name strong{color:#fff}#app>header .brand-name small{color:#D4E5E4}

@@ -509,16 +509,24 @@ async function ownerView(){
   const n=v=>v??'?',options=list.map(c=>`<option value="${esc(c.code)}">${esc(c.name)}</option>`).join('');
   const field=(label,id,attrs)=>`<label>${label}<input id="${id}" ${attrs} required></label>`;
   const newPw='type="password" minlength="10" autocomplete="new-password"';
-  $('#app').innerHTML=`<div style="max-width:1000px;margin:0 auto;padding:16px">
-  <div class="card"><h3>Clients</h3><p class="mut">${list.length} businesses, ${list.filter(c=>c.active&&!c.expired).length} active</p><input id="cs" type="search" placeholder="Search by name or code" aria-label="Search clients">
-  <div style="overflow-x:auto"><table><tr><th>Business</th><th>Code</th><th>Added</th><th class="num">Users</th><th class="num">Sales, 30 days</th><th>Last sale</th><th>Plan</th><th>Paid until</th><th>Status</th><th></th></tr>${list.map(c=>`<tr data-row="${esc((c.name+' '+c.code).toLowerCase())}"><td>${esc(c.name)}</td><td>${esc(c.code)}</td><td>${esc(c.created)}</td><td class="num">${n(c.users)}</td><td class="num">${n(c.sales_30d)}</td><td>${esc(c.last_sale||'none')}</td><td>${esc(c.plan)}</td><td>${esc(c.paid_until||'no expiry')}</td><td>${!c.active?'deactivated':c.expired?'expired':'active'}</td><td>${c.code==='main'?'':`<button class="sm" type="button" data-code="${esc(c.code)}" data-on="${c.active?1:0}">${c.active?'Deactivate':'Activate'}</button>`}</td></tr>`).join('')}</table></div></div>
-  <div class="cols"><form class="card" id="nc"><h3>Add client</h3>${field('Business name','n1','')}${field('Business code','n2','pattern="[a-z][a-z0-9_]{1,29}"')}${field('Their email','n3','type="email"')}<button class="pri">Add and send invite</button><p class="mut" id="invite-note" role="status"></p></form>
-  <form class="card" id="iv"><h3>Send a new invite</h3><label>Client<select id="i1">${list.filter(c=>c.code!=='main').map(c=>`<option value="${esc(c.code)}">${esc(c.name)}</option>`).join('')}</select></label>${field('Their email','i2','type="email"')}<button class="pri">Send invite</button></form>
+  const clientOptions=list.filter(c=>c.code!=='main').map(c=>`<option value="${esc(c.code)}">${esc(c.name)}</option>`).join('');
+  const state=c=>!c.active?'deactivated':c.expired?'expired':'active';
+  const stats=[['Businesses',list.length],['Active',list.filter(c=>state(c)==='active').length],['Expired',list.filter(c=>state(c)==='expired').length],['Deactivated',list.filter(c=>!c.active).length]];
+  $('#app').innerHTML=`<header><div class="brand-lockup"><span class="brand-mark">T</span><span class="brand-name"><strong>TradeCore</strong><small>PLATFORM</small></span></div>
+  <nav><button type="button" data-go="owner-clients">Clients</button><button type="button" data-go="owner-manage">Manage</button><button type="button" data-go="owner-activity">Activity</button></nav>
+  <div class="who">Platform owner</div><button id="out" type="button">Sign out</button></header>
+  <main class="owner">
+  <div class="stats">${stats.map(([label,v])=>`<div class="stat"><b>${v}</b><span>${label}</span></div>`).join('')}</div>
+  <section class="card" id="owner-clients"><div class="owner-head"><h3>Clients</h3><input id="cs" type="search" placeholder="Search by name or code" aria-label="Search clients"></div>
+  <div class="owner-table"><table><tr><th>Business</th><th>Code</th><th>Added</th><th class="num">Users</th><th class="num">Sales, 30 days</th><th>Last sale</th><th>Plan</th><th>Paid until</th><th>Status</th><th></th></tr>${list.map(c=>`<tr data-row="${esc((c.name+' '+c.code).toLowerCase())}"><td><b>${esc(c.name)}</b></td><td>${esc(c.code)}</td><td>${esc(c.created)}</td><td class="num">${n(c.users)}</td><td class="num">${n(c.sales_30d)}</td><td>${esc(c.last_sale||'none')}</td><td>${esc(c.plan)}</td><td>${esc(c.paid_until||'no expiry')}</td><td><span class="pill ${state(c)}">${state(c)}</span></td><td>${c.code==='main'?'':`<button class="sm" type="button" data-code="${esc(c.code)}" data-on="${c.active?1:0}">${c.active?'Deactivate':'Activate'}</button>`}</td></tr>`).join('')}</table></div></section>
+  <div class="owner-lower"><div class="owner-forms" id="owner-manage">
+  <form class="card" id="nc"><h3>Add client</h3>${field('Business name','n1','')}${field('Business code','n2','pattern="[a-z][a-z0-9_]{1,29}"')}${field('Their email','n3','type="email"')}<button class="pri">Add and send invite</button><p class="mut" id="invite-note" role="status"></p></form>
+  <form class="card" id="bill-client"><h3>Billing</h3><label>Client<select id="b1">${clientOptions}</select></label><label>Plan<input id="b2" maxlength="60"></label><label>Paid until (blank for no expiry)<input id="b3" type="date"></label><button class="pri">Save billing</button></form>
+  <form class="card" id="iv"><h3>Send a new invite</h3><label>Client<select id="i1">${clientOptions}</select></label>${field('Their email','i2','type="email"')}<button class="pri">Send invite</button></form>
   <form class="card" id="ra"><h3>Reset a client's admin password</h3><label>Client<select id="a1">${options}</select></label>${field('New password (10+)','a2',newPw)}<button class="pri">Reset password</button></form>
-  <form class="card" id="bill-client"><h3>Billing</h3><label>Client<select id="b1">${list.filter(c=>c.code!=='main').map(c=>`<option value="${esc(c.code)}">${esc(c.name)}</option>`).join('')}</select></label><label>Plan<input id="b2" maxlength="60"></label><label>Paid until (blank for no expiry)<input id="b3" type="date"></label><button class="pri">Save billing</button></form>
-  <form class="card" id="op-form"><h3>Change your password</h3>${field('Current password','p0','type="password" autocomplete="current-password"')}${field('New password (10+)','p1',newPw)}<button class="pri">Change password</button></form></div>
-  <div class="card"><h3>Recent activity</h3><p class="mut">Last 50, Nairobi time</p><table>${log.map(a=>`<tr><td>${esc(a.at)}</td><td>${esc(a.action)}</td><td>${esc(a.code||'')}</td></tr>`).join('')}</table></div>
-  <button class="ghost" id="oo" type="button">Sign out</button></div>`;
+  <form class="card owner-wide" id="op-form"><h3>Change your password</h3><div class="owner-pair">${field('Current password','p0','type="password" autocomplete="current-password"')}${field('New password (10+)','p1',newPw)}</div><button class="pri">Change password</button></form></div>
+  <section class="card owner-log" id="owner-activity"><h3>Recent activity</h3><p class="mut">Last 50, Nairobi time</p><ul>${log.map(a=>`<li><b>${esc(a.action)}</b> ${esc(a.code||'')}<small>${esc(a.at)}</small></li>`).join('')}</ul></section></div></main>`;
+  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.go).scrollIntoView?.({behavior:'smooth',block:'start'}));
   $('#cs').oninput=()=>{const q=$('#cs').value.trim().toLowerCase();document.querySelectorAll('[data-row]').forEach(r=>r.hidden=!r.dataset.row.includes(q))};
   const fill=()=>{const c=list.find(x=>x.code===$('#b1').value);$('#b2').value=c?.plan||'';$('#b3').value=c?.paid_until||''};
   $('#b1').onchange=fill;fill();
@@ -531,7 +539,7 @@ async function ownerView(){
   $('#ra').onsubmit=async e=>{e.preventDefault();try{await ownerApi('clients/'+$('#a1').value+'/admin-password',{password:$('#a2').value});toast('Password reset');$('#a2').value=''}catch(x){toast(x.message,1)}};
   // Deactivating takes two clicks, so a slip does not lock a business out.
   document.querySelectorAll('[data-code]').forEach(b=>b.onclick=async()=>{const on=b.dataset.on==='1';if(on&&!b.dataset.sure){b.dataset.sure=1;b.textContent='Click again to deactivate';return}try{await ownerApi('clients/'+b.dataset.code+(on?'/deactivate':'/activate'),{});ownerView()}catch(x){toast(x.message,1)}});
-  $('#oo').onclick=async()=>{try{await ownerApi('logout',{})}catch(e){}ownerToken=null;sessionStorage.removeItem('ot');ownerLogin()};
+  $('#out').onclick=async()=>{try{await ownerApi('logout',{})}catch(e){}ownerToken=null;sessionStorage.removeItem('ot');ownerLogin()};
 }
 
 // POS camera barcode scanner
